@@ -36,5 +36,8 @@
 void codeplug_text_name(const char *name, int length, char *out, size_t out_size);
 // A P25 NAC for the status bar: "NAC293", "NAC" + All for the receive-any values
 void codeplug_text_nac(uint16_t nac, char *out, size_t out_size);
+// The key a P25 channel transmits with (codeplug_p25_key()): "AES 1234", or "NO KEY" when it isn't in the radio; "": in
+// clear
+void codeplug_text_p25_key(uint16_t kid, char *out, size_t out_size);
 
 #endif

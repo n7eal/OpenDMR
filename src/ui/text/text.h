@@ -636,6 +636,9 @@ typedef enum {
     TEXT_CALL_BACK,
     TEXT_DMR_AUTO_ANSWER,
     TEXT_CALLER_POSITION,
+    TEXT_ENCRYPTION,
+    TEXT_NO_KEY,
+    TEXT_UI_NO_KEY_HINT,
     TEXT_COUNT
 } text_id_t;
 

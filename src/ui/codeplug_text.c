@@ -36,6 +36,7 @@
 #include "codeplug.h"
 #include "text.h"
 #include "codeplug_text.h"
+#include "p25_keys.h"
 
 void codeplug_text_name(const char *name, int length, char *out, size_t out_size)
 {
@@ -71,5 +72,18 @@ void codeplug_text_nac(uint16_t nac, char *out, size_t out_size)
         snprintf(out, out_size, "NAC %s", text(TEXT_ALL));
     } else {
         snprintf(out, out_size, "NAC %03X", nac);
+    }
+}
+
+void codeplug_text_p25_key(uint16_t kid, char *out, size_t out_size)
+{
+    out[0] = 0;
+    if (kid == 0) {
+        return;
+    }
+    if (p25_keys_has(kid)) {
+        snprintf(out, out_size, "AES %u", (unsigned)kid);
+    } else {
+        snprintf(out, out_size, "%s", text(TEXT_NO_KEY));
     }
 }

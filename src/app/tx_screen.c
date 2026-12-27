@@ -41,6 +41,7 @@
 #include "systime.h"
 #include "settings.h"
 #include "icons.h"
+#include "codeplug_text.h"
 #include "radio.h"
 #include "list_screen.h"
 #include "sound.h"
@@ -546,6 +547,9 @@ static void draw_refused(void)
     } else if (tx.refused == RADIO_TX_NO_FWDATA) {
         snprintf(big, sizeof(big), "%s", text(TEXT_NO_FWDATA));
         hint = text(TEXT_UI_NO_FWDATA_HINT);
+    } else if (tx.refused == RADIO_TX_NO_KEY) {
+        snprintf(big, sizeof(big), "%s %u", text(TEXT_NO_KEY), (unsigned)codeplug_p25_key(&tx.channel));
+        hint = text(TEXT_UI_NO_KEY_HINT);
     } else {
         snprintf(big, sizeof(big), "%s", text(TEXT_OUT_OF_BAND));
         hint = text(TEXT_UI_OUT_OF_BAND_HINT);
@@ -648,6 +652,8 @@ static void draw(void)
             snprintf(cc, sizeof(cc), "DG-ID %u", (unsigned)codeplug_ysf_dgid(&tx.channel));
         }
         chip_add(ICONS_COUNT, cc, THEME_COLOUR_TEXT_DIM, false);
+        codeplug_text_p25_key(codeplug_p25_key(&tx.channel), cc, sizeof(cc)); // encrypted
+        chip_add(ICONS_LOCK, cc, THEME_COLOUR_TX, true);
     }
     draw_timer();
     if (extra_option(EXTRA_OPTION_OWN_POSITION)) {

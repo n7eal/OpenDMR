@@ -52,7 +52,8 @@
 #define CUSTOM_DATA_TYPE_LANGUAGE        0x44540008 // language.c: the language code
 #define CUSTOM_DATA_TYPE_P25_LOCKOUTS    0x44540009 // p25_lockouts.c: the talk groups locked out for good
 #define CUSTOM_DATA_TYPE_DSTAR           0x4454000A // dstar_radio.c: the D-STAR settings (dstar_radio.h)
-                                                    // 0x4454000B, 0x4454000C: taken by test builds (#139, not merged)
+                                                    // 0x4454000B: taken by test builds (#139, not merged)
+#define CUSTOM_DATA_TYPE_P25_KEYS        0x4454000C // p25_keys.c: the AES-256 keys (the block of #139's test builds)
 #define CUSTOM_DATA_TYPE_USER_TONES      0x4454000D // sound.c: the user's tones (boot, talk permit, low battery)
 #define CUSTOM_DATA_TYPE_DSTAR_REPEATERS 0x4454000E // dstar_lists.c: the repeaters of the channels (#592)
 #define CUSTOM_DATA_TYPE_DSTAR_CONTACTS  0x4454000F // dstar_lists.c: the contacts to pick YOUR from (#524)

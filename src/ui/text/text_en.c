@@ -632,4 +632,7 @@ const char *const text_en[TEXT_COUNT] = {
     [TEXT_CALL_BACK] = "Call back",
     [TEXT_DMR_AUTO_ANSWER] = "DMR auto answer",
     [TEXT_CALLER_POSITION] = "Position",
+    [TEXT_ENCRYPTION] = "Encryption",
+    [TEXT_NO_KEY] = "NO KEY",
+    [TEXT_UI_NO_KEY_HINT] = "Load the key with CPS",
 };

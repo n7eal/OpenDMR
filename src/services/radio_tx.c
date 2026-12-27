@@ -53,6 +53,7 @@
 #include "dmr.h"
 #include "hotspot.h"
 #include "p25_radio.h"
+#include "p25_keys.h"
 #include "nxdn_radio.h"
 #include "m17_radio.h"
 #include "ysf_radio.h"
@@ -398,6 +399,7 @@ static void tx_dmr_finished(void)
 static void tx_p25_start(void)
 {
     rs.is_transmitting = true;
+    p25_radio_set_key(codeplug_p25_key(&rs.channel)); // of the channel tuned, whatever the screens show
     p25_radio_transmit(true);
     post_signal();
 }
@@ -631,6 +633,9 @@ radio_tx_check_t tx_check(const codeplug_channel_t *c, bool valid)
         if (!codeplug_name_is_callsign(name)) {
             return RADIO_TX_NO_CALLSIGN;
         }
+    }
+    if ((codeplug_p25_key(c) != 0) && !p25_keys_has(codeplug_p25_key(c))) {
+        return RADIO_TX_NO_KEY;
     }
     return RADIO_TX_OK;
 }

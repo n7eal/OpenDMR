@@ -53,6 +53,7 @@
 #include "ui.h"
 #include "vfo_screen.h"
 #include "mdc1200.h"
+#include "p25_crypt.h"
 #include "qso_panel.h"
 
 // Fixed lines, whatever is known (the position comes a second or two into a call: nothing moves when it does). The
@@ -400,6 +401,7 @@ void qso_panel_draw_p25(const p25_call_t *call, const char *channel_name, const 
 {
     dmr_call_t shown = {.source = call->src, .tg_or_pc = p25_call_tg_or_pc(call)};
     char nac_text[12];
+    char key[32];
     char voice[12]; // trunk following: the voice channel's frequency, MHz (5 decimals only when needed)
 
     snprintf(nac_text, sizeof(nac_text), "NAC %03X", call->nac);
@@ -410,7 +412,16 @@ void qso_panel_draw_p25(const p25_call_t *call, const char *channel_name, const 
         snprintf(voice, sizeof(voice), "%lu.%04lu", (unsigned long)(call->voice_freq / 100000),
                  (unsigned long)((call->voice_freq % 100000) / 10));
     }
-    draw(&shown, "P25", call->voice_freq ? voice : NULL, NULL, channel_name, power, nac_text,
+    // An encrypted call, in the bandwidth's place: the key it is played with, or why it is not played
+    key[0] = '\0';
+    if (call->encrypted && (call->algid == P25_ALGID_AES256)) {
+        snprintf(key, sizeof(key), "%s %u", call->muted ? text(TEXT_NO_KEY) : "AES", (unsigned)call->kid);
+    } else if (call->encrypted && (call->algid != 0)) { // another algorithm: never played
+        snprintf(key, sizeof(key), "ALG %02X", (unsigned)call->algid);
+    } else if (call->encrypted) { // its encryption sync not heard yet
+        snprintf(key, sizeof(key), "%s", text(TEXT_ENCRYPTED));
+    }
+    draw(&shown, "P25", call->voice_freq ? voice : NULL, key[0] ? key : NULL, channel_name, power, nac_text,
          dmr_ids_lookup_for(CODEPLUG_MODE_P25));
 }
 
