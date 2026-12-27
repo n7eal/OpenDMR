@@ -50,7 +50,8 @@ typedef enum {
     TRX_BANDWIDTH_25,   // FM wide
     TRX_BANDWIDTH_12_5, // FM narrow, AM
     TRX_BANDWIDTH_6_25, // SSB
-    TRX_BANDWIDTH_DMR,  // the digital modes
+    TRX_BANDWIDTH_DIGITAL,        // DMR, P25, M17, YSF
+    TRX_BANDWIDTH_DIGITAL_NARROW, // D-STAR, NXDN48
 } trx_bandwidth_t;
 
 typedef struct {
@@ -73,6 +74,7 @@ typedef struct {
     void (*set_bandwidth)(trx_bandwidth_t bandwidth);
     void (*am_gain_reset)(void);
     uint8_t (*am_gain_step)(void);
+    void (*am_wide)(void);
 
     /* Frequency, receive, transmit */
     void (*idle)(void); // neither receive nor transmit, the audio muted
@@ -114,7 +116,7 @@ typedef struct {
     void (*set_tx_tone)(uint16_t tone);
     bool (*rx_tone_detected)(uint16_t tone);
     void (*fsk_rx)(const uint8_t sync[4], uint8_t length, bool on);
-    uint8_t (*fsk_rx_poll)(uint8_t *data, uint8_t length, char *dtmf);
+    bool (*fsk_rx_poll)(uint8_t *data, uint8_t length);
 
     /* Frequency detection (trx.h trx_freq_count()); NULL: the chip has none */
     void (*freq_count)(bool on);
