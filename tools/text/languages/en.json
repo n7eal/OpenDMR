@@ -636,6 +636,20 @@
     "TEXT_ENCRYPTION": "Encryption",
     "TEXT_NO_KEY": "NO KEY",
     "TEXT_UI_NO_KEY_HINT": "Load the key with CPS",
-    "TEXT_WRONG_KEY": "WRONG KEY"
+    "TEXT_WRONG_KEY": "WRONG KEY",
+    "TEXT_ACARS": "ACARS",
+    "TEXT_ACARS_WAITING": "No messages yet",
+    "TEXT_ACARS_CLEAR_QM": "Delete all messages?",
+    "TEXT_ACARS_RECEIVED": "Received",
+    "TEXT_ACARS_DAMAGED": "Damaged",
+    "TEXT_ACARS_FLIGHT": "Flight",
+    "TEXT_ACARS_BLOCK": "Block",
+    "TEXT_ACARS_FROM_AIR": "from aircraft",
+    "TEXT_ACARS_FROM_GROUND": "from ground",
+    "TEXT_ACARS_WORLD": "Worldwide",
+    "TEXT_ACARS_EUROPE": "Europe",
+    "TEXT_ACARS_EUROPE_AMERICA": "Europe, America",
+    "TEXT_ACARS_AMERICA": "North America",
+    "TEXT_ACARS_ASIA": "Asia, Pacific"
   }
 }
