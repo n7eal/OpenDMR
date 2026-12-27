@@ -53,6 +53,7 @@
 #include "ui.h"
 #include "vfo_screen.h"
 #include "mdc1200.h"
+#include "p25_crypt.h"
 #include "qso_panel.h"
 
 // Fixed lines, whatever is known (the position comes a second or two into a call: nothing moves when it does). The
@@ -250,7 +251,7 @@ static void group_name(uint32_t tg, char *out, size_t size)
 
 // lookup: the caller looked up in the DMR IDs (its name, place, country: dmr_ids_lookup_for()), else its ID alone
 static void draw(const dmr_call_t *call, const char *mode, const char *status_item, const char *bottom_right,
-                 const char *channel_name, const char *power, const char *tg_right, bool lookup)
+                 const char *channel_name, const char *power, const char *tg_right, bool lookup, bool not_played)
 {
     bool private_call = ((call->tg_or_pc >> 24) == LAST_HEARD_PC_FLAG);
     uint32_t called = call->tg_or_pc & 0xFFFFFF;
@@ -280,6 +281,10 @@ static void draw(const dmr_call_t *call, const char *mode, const char *status_it
     if (bottom_right) { // DMR: the timeslot and colour code where the channel and VFO screens have them
         bottom.item2 = NULL;
         bottom.right = bottom_right;
+        if (not_played) { // why, in the warning's colour; the power leaves it the room
+            bottom.item1 = NULL;
+            bottom.right_warning = true;
+        }
     }
     bars_draw_status(&status);
 
@@ -393,13 +398,14 @@ void qso_panel_draw(const dmr_call_t *call, const char *channel_name, const char
     char ts_cc[16];
 
     snprintf(ts_cc, sizeof(ts_cc), "TS%d  CC%u", call->timeslot + 1, (unsigned)call->cc);
-    draw(call, "DMR", NULL, ts_cc, channel_name, power, NULL, true);
+    draw(call, "DMR", NULL, ts_cc, channel_name, power, NULL, true, false);
 }
 
 void qso_panel_draw_p25(const p25_call_t *call, const char *channel_name, const char *power)
 {
     dmr_call_t shown = {.source = call->src, .tg_or_pc = p25_call_tg_or_pc(call)};
     char nac_text[12];
+    char key[32];
     char voice[12]; // trunk following: the voice channel's frequency, MHz (5 decimals only when needed)
 
     snprintf(nac_text, sizeof(nac_text), "NAC %03X", call->nac);
@@ -410,8 +416,21 @@ void qso_panel_draw_p25(const p25_call_t *call, const char *channel_name, const 
         snprintf(voice, sizeof(voice), "%lu.%04lu", (unsigned long)(call->voice_freq / 100000),
                  (unsigned long)((call->voice_freq % 100000) / 10));
     }
-    draw(&shown, "P25", call->voice_freq ? voice : NULL, NULL, channel_name, power, nac_text,
-         dmr_ids_lookup_for(CODEPLUG_MODE_P25));
+    // An encrypted call, in the bandwidth's place: the key it is played with, or why it is not played
+    key[0] = '\0';
+    if (call->encrypted && (call->algid == P25_ALGID_AES256)) {
+        snprintf(key, sizeof(key), "%s %u",
+                 call->wrong_key ? text(TEXT_WRONG_KEY)
+                 : call->muted   ? text(TEXT_NO_KEY)
+                                 : "AES",
+                 (unsigned)call->kid);
+    } else if (call->encrypted && (call->algid != 0)) { // another algorithm: never played
+        snprintf(key, sizeof(key), "ALG %02X", (unsigned)call->algid);
+    } else if (call->encrypted) { // its encryption sync not heard yet
+        snprintf(key, sizeof(key), "%s", text(TEXT_ENCRYPTED));
+    }
+    draw(&shown, "P25", call->voice_freq ? voice : NULL, key[0] ? key : NULL, channel_name, power, nac_text,
+         dmr_ids_lookup_for(CODEPLUG_MODE_P25), call->muted || call->wrong_key);
 }
 
 // a call of a mode with callsigns (M17, YSF, D-STAR; MDC1200 on FM): src ("" not known yet: the mode's name shown
@@ -617,7 +636,7 @@ void qso_panel_draw_nxdn(const nxdn_call_t *call, const char *channel_name, cons
     char ran_text[12];
 
     snprintf(ran_text, sizeof(ran_text), "RAN %u", (unsigned)call->ran);
-    draw(&shown, "NXDN", NULL, NULL, channel_name, power, ran_text, dmr_ids_lookup_for(CODEPLUG_MODE_NXDN));
+    draw(&shown, "NXDN", NULL, NULL, channel_name, power, ran_text, dmr_ids_lookup_for(CODEPLUG_MODE_NXDN), false);
 }
 
 // A DMR-ID caller (DMR, P25, NXDN): the callsign (the ID when not known) and the rest ("ID name ..."); key:

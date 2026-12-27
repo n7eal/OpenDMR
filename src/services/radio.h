@@ -75,6 +75,7 @@ typedef enum {
     RADIO_TX_RF_NO_LOCK,  // the FD6818's synthesizer didn't lock at power on (trx_locked()): no transmitting
     RADIO_TX_NO_CALLSIGN, // M17, YSF, D-STAR: the radio name, sent as the callsign, has no letter or digit
     RADIO_TX_NO_FWDATA,   // a digital mode without the firmware data (fwdata.h): no codec to send the voice
+    RADIO_TX_NO_KEY,      // a P25 channel with encryption whose key isn't in the radio (p25_keys.h): never in clear
 } radio_tx_check_t;
 
 radio_tx_check_t radio_tx_check(void); // can the channel given transmit (the transmit screen shows why not)

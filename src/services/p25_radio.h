@@ -40,7 +40,11 @@
 
 typedef struct {
     bool active;     // a call is being received
-    bool encrypted;  // its ALGID isn't clear: muted
+    bool encrypted;  // on the air (its ALGID isn't clear, or the grant or the link control says so)
+    bool muted;      // encrypted, and the radio can't decrypt it (no such key, or not AES-256)
+    bool wrong_key;  // encrypted with another key than the radio's with that key ID, by its sound: not played
+    uint8_t algid;   // its last encryption sync: the algorithm ID (0: none heard yet) and the key ID
+    uint16_t kid;
     uint16_t nac;
     uint16_t tgid;   // group call (lco 0)
     uint32_t src;    // valid once src_known (0 before: not known yet)
@@ -68,6 +72,7 @@ void p25_radio_transmit(bool on);
 // group transmitted to (tx_target.c; 0: none, 1 then); trunk following takes grants by the DMR filter (p25_radio.c
 // grant_wanted())
 void p25_radio_set_target(uint16_t nac, uint16_t tgid);
+void p25_radio_set_key(uint16_t kid);          // of the transmissions from now on (codeplug_p25_key()); 0: in clear
 void p25_ev_log(uint16_t event, uint16_t arg); // the delay log (p25_radio.c), also for DMR to compare
 bool p25_radio_transmitting(void); // asked, or still sending
 // The NAC to show for a channel: its own, or set to any NAC (F7E, F7F) the one heard since the channel started (#454)

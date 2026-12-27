@@ -202,7 +202,7 @@ it; the knob or ◀ ▶ change it (at once, as on the tiles); the menu key (OK) 
 <img src="manual/en/channel-details.png" alt="Channel details 1"> <img src="manual/en/channel-details-2.png" alt="Channel details 2"> <img src="manual/en/channel-details-3.png" alt="Channel details 3"> <img src="manual/en/channel-details-4.png" alt="Channel details 4">
 
 Name, receive and transmit frequencies, mode, DMR ID, colour code (the NAC on a P25 channel, the RAN on an NXDN channel, the CAN on an M17 channel, the DG-ID on a YSF channel), timeslot, TG list, contact, receive and transmit
-CTCSS/DCS, bandwidth, step, transmit timeout, Rx only, Trunking (P25 trunk following: a P25 control channel), Rate (NXDN48 / NXDN96; YSF: DN / VW), zone skip, all skip, VOX, power, squelch, beep, eco,
+CTCSS/DCS, bandwidth, step, transmit timeout, Rx only, Trunking (P25 trunk following: a P25 control channel), Encryption (P25), Rate (NXDN48 / NXDN96; YSF: DN / VW), zone skip, all skip, VOX, power, squelch, beep, eco,
 talker alias transmit on TS1 / TS2, APRS configuration.
 
 - ▲ ▼ choose, ◀ ▶ or the knob change;
@@ -264,7 +264,7 @@ so outside them it is much less sensitive (measured with a signal generator, the
 
 These bands are open for those who change the radio's filters (and use an antenna for the band).
 
-**P25** (APCO P25 Phase 1 conventional voice: simplex, group calls, clear): the bottom bar shows `P25`; below the frequency
+**P25** (APCO P25 Phase 1 conventional voice: simplex, group calls, clear or AES-256): the bottom bar shows `P25`; below the frequency
 comes the talk group, with the NAC on the right of its line (e.g. `NAC 293`).
 
 - The **NAC** (network access code, 12 bits in hex, 293 by default) works like DMR's colour code: only calls with the
@@ -274,15 +274,30 @@ comes the talk group, with the NAC on the right of its line (e.g. `NAC 293`).
   A channel set to `F7E` (or `F7F`) shows on the home screen the NAC it has heard (e.g. the trunked system's
   `NAC 2CD`), `NAC All` until a signal comes, again after a change of channel.
 - The **talk group** is chosen as in DMR (▶ ◀, typed, contacts); only group calls are sent.
-- An encrypted call only shows a lock and is not played. The CPS sees a P25 channel as DMR: **editing that channel in
-  the CPS may change its NAC**.
+- **Encryption** (AES-256, ALGID 84): the keys are written with the CPS (General page, P25 encryption keys: a key ID
+  and 64 hex digits each, 32 at most), never typed or shown on the radio. A P25 channel transmits encrypted once one of
+  them is chosen under **Encryption** in the channel details (◀ ▶: Off, or a key ID) or in the CPS; the screens then
+  show `AES` and the key ID. If that key isn't in the radio the PTT is refused (`NO KEY`): it never goes out in clear.
+  - Receiving, an encrypted call is played on any P25 channel when the radio has the key its key ID names; else it is
+    silent and the bottom bar says why: `NO KEY` and the key ID, or `ALG` and the ID of an algorithm other than AES-256.
+    Clear calls are still played on a channel with encryption. A call joined in the middle is heard from the next
+    encryption sync on (0.4 s, 0.7 s at most).
+  - Who calls which talk group stays readable for everybody, as the standard has it; only the voice is encrypted.
+    Nothing proves who sent it.
+  - Another key under the same key ID: the standard has nothing to tell it by, but the radio hears that it isn't speech
+    and stops playing it after about 0.4 s of noise, with `WRONG KEY` and the key ID in the bottom bar. The calls after
+    it are silent from the start; once the keys agree again the first call is heard after about 1 s.
+  - The keys are not protected in the radio nor in codeplug files. **A firmware without this function transmits these
+    channels in clear**: take the encryption off them before going back to one.
+  - Tested on the air between radios with OpenDMR and with RadioFoundry, not against commercial radios. Use it only where your licence
+    allows encryption; amateur radio in most countries doesn't.
 - Known issues and the technical details: [docs/p25.md](p25.md) (in Chinese).
 
 <a id="p25-trunk-following"></a>**P25 trunk following** (Phase 1, receive only): set a P25 channel's
 **Trunking** (channel details) on: it is then a control channel and never transmits. Set its frequency to the
 system's control channel, its talk group to the one to listen to and its NAC to the system's (`F7E` if unknown). On the control channel the radio reads the band plan and the voice channel
 grants; a grant takes it to the voice channel, by the **DMR filt** tile of the editing screen: None any talk group in clear
-(encrypted calls are skipped), TGL that talk group or one of the channel's TG list, TG and Ct that talk group. At the
+(encrypted calls are skipped, with a key too), TGL that talk group or one of the channel's TG list, TG and Ct that talk group. At the
 end of the call (a terminator, or about 0.4 s without voice) it goes back to the control channel; with **P25 VC hang**
 (Options → Radio options) longer it first stays on the voice channel that long, and a reply there is played. No registration, no affiliation and no
 transmitting on the system. Standard messages only (vendor grants such as Motorola's are not followed), no Phase 2
@@ -1308,7 +1323,7 @@ firmware: see the README.
 - The factory calibration is read only: power can't be changed; the frequency can be corrected against another
   station (Freq calibration).
 - Safe Pwr-On and Sat (Manual / Auto) have no effect yet.
-- P25: simplex group calls in clear only; trunked systems can only be followed and listened to (Phase 1, see P25
+- P25: simplex group calls only, in clear or AES-256 (no other algorithm, no key loading over the air); trunked systems can only be followed and listened to (Phase 1, see P25
   trunk following); known issues in [docs/p25.md](p25.md), section 6.
 - NXDN: NXDN48 and NXDN96 simplex in clear (EHR voice; no EFR); no trunking or encryption; a caller shows as the
   name of a private contact with that number, or its callsign from the ID database (with RadioID's NXDN list written,

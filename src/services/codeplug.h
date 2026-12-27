@@ -185,6 +185,26 @@ static inline uint32_t codeplug_channel_dmr_id(const codeplug_channel_t *channel
     }
     return ((uint32_t)channel->rx_signaling << 16) | ((uint32_t)channel->arts_interval << 8) | channel->encrypt;
 }
+// P25 channels (and VFOs): the ID of the AES-256 key transmitted with (p25_keys.h), 0: in clear. In the bytes of the
+// channel's own DMR ID, which P25 doesn't use: the ID's high byte in rx_signaling, the low one in arts_interval, a tag
+// (the algorithm ID) in encrypt; a channel with a DMR ID of its own has none. A firmware without this transmits such a
+// channel in clear
+#define CODEPLUG_P25_KEY_TAG 0x84
+static inline uint16_t codeplug_p25_key(const codeplug_channel_t *channel)
+{
+    if ((channel->mode != CODEPLUG_MODE_P25) || (channel->encrypt != CODEPLUG_P25_KEY_TAG) ||
+        (channel->libre_dmr_flag1 & CODEPLUG_FLAG1_OPTIONAL_DMR_ID)) {
+        return 0;
+    }
+    return (uint16_t)((channel->rx_signaling << 8) | channel->arts_interval);
+}
+static inline void codeplug_set_p25_key(codeplug_channel_t *channel, uint16_t kid)
+{
+    channel->libre_dmr_flag1 &= (uint8_t)~CODEPLUG_FLAG1_OPTIONAL_DMR_ID;
+    channel->rx_signaling = (uint8_t)(kid >> 8);
+    channel->arts_interval = (kid != 0) ? (uint8_t)kid : 0x16; // none: as a channel without a DMR ID
+    channel->encrypt = (kid != 0) ? CODEPLUG_P25_KEY_TAG : 0;
+}
 // DMR's colour code: the low 4 bits of tx_colour, as the radio uses it (dmr_compat.c). The byte is P25's NAC (above)
 // or NXDN's RAN as well: a VFO used in P25 keeps 0x93 there (NAC 0x293), colour code 3; shown whole it was "CC147",
 // too wide for the status bar, nothing shown

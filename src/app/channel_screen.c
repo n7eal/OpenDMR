@@ -1167,6 +1167,7 @@ static void draw(void)
     char tx_freq[24];
     char line[24];
     char cc_text[20];
+    char key_text[24];
     char detail[24];
     char dist_text[16];
     char squelch[24];
@@ -1306,6 +1307,11 @@ static void draw(void)
         }
         bottom.mode = "P25";
         bottom.item2 = "12.5K";
+        codeplug_text_p25_key(codeplug_p25_key(&channel), key_text, sizeof(key_text));
+        if (key_text[0]) { // transmits encrypted: in the bandwidth's place
+            bottom.item2 = NULL;
+            bottom.right = key_text;
+        }
     } else if (channel.mode == CODEPLUG_MODE_NXDN) {
         // NXDN48: as P25, the group or unit transmitted to (tx_target_apply()), the RAN on its line
         bool pc = ((target.id >> 24) == TX_TARGET_PC_FLAG);

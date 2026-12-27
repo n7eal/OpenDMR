@@ -86,6 +86,7 @@
 #include "contacts.h"
 #include "aprs_station.h"
 #include "p25_lockouts.h"
+#include "p25_keys.h"
 #include "fwdata.h"
 #include "sleep.h"
 
@@ -131,6 +132,7 @@ int main(void)
     display_light_start();
     codeplug_init();
     p25_lockouts_load();
+    p25_keys_load();
     dmr_ids_init();
     const ui_screen_t *lock = lock_screen_start();
     keymap_load();

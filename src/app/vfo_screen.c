@@ -1930,6 +1930,10 @@ static void draw(void)
             snprintf(code, sizeof(code), "%s%s",
                      (p25_radio_held_group() != 0) ? "HOLD  " : (p25_radio_control_heard() ? "CC  " : ""), nac);
             chip_row_add(&chips, ICONS_COUNT, code, THEME_COLOUR_TEXT_DIM, false);
+            codeplug_text_p25_key(codeplug_p25_key(v), code, sizeof(code));
+            if (code[0]) { // transmits encrypted
+                chip_row_add(&chips, ICONS_LOCK, code, THEME_COLOUR_ACCENT, false);
+            }
         }
     } else if ((v->mode == CODEPLUG_MODE_M17) || (v->mode == CODEPLUG_MODE_YSF) || (v->mode == CODEPLUG_MODE_DSTAR)) {
         // to ALL (m17_radio.h, ysf_radio.h, dstar_radio.h), the CAN or the DG-ID beside

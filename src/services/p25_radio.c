@@ -38,6 +38,10 @@
  *
  * Transmit (transmit(), the PTT): the recording off, the mic's 20 ms frames through our IMBE encoder, an HDU, LDUs,
  * a TDU through the physical layer's transmit FIFO (p25_phy.c, 4800 symbols/s); then the recording again.
+ *
+ * Encryption (AES-256, p25_crypt.c, the keys of p25_keys.c): an encrypted call is played when the radio has the key
+ * its encryption sync names, on any channel; a channel with a key (codeplug_p25_key()) transmits with it, or not at
+ * all. Clear calls are played on such a channel too.
  */
 
 #include <string.h>
@@ -59,6 +63,10 @@
 #include "p25_demod.h"
 #include "p25_radio.h"
 #include "p25_lockouts.h"
+#include "p25_crypt.h"
+#include "p25_keys.h"
+#include "datetime.h"
+#include "systime.h"
 #include "codeplug.h"
 #include "ui.h"
 #include "last_heard.h"
@@ -74,6 +82,7 @@
 #define P25_SERVICE_ENCRYPTED 0x40 // a grant's service options: an encrypted call
 #define P25_GRANT_UPDATE      0x02 // GRP_V_CH_GRANT_UPDT: no service options
 #define ENCRYPTED_GROUPS      8
+#define LDU_VOICE_MS          153 // from an LDU's first voice frame to its end
 
 volatile p25_radio_stats_t p25_radio_stats;
 
@@ -94,12 +103,18 @@ static p25_demod dm OVERLAY_BSS;
 static p25_rx rx OVERLAY_BSS;
 static int ldu_voiced; // voice frames of the LDU coming in decoded already (receive())
 static imbe_decoder dec OVERLAY_BSS;
+static p25_crypt_t crypt OVERLAY_BSS; // the key and the key stream of the call received, or of the transmission
 static int16_t pcm[PCM_FRAMES][IMBE_N] OVERLAY_BSS;
 static p25_band_plan band_plan OVERLAY_BSS;
 static uint8_t tap_dibits[144];
 static int tap_n;
 
 static p25_call_t call;
+static uint16_t rx_kid;     // the key in crypt while receiving; 0: none
+static p25_key_check_t key_check; // is it the one the call is encrypted with
+static bool rx_key_channel; // the channel has a key: its calls may be encrypted
+static bool voice_skipped;  // frames not played since the last one played: the decoder starts again
+static bool sync_wait; // the call's encryption sync not heard yet, and it may be encrypted: nothing played before it
 static uint32_t control_frequency;
 static volatile bool retune_reset;
 static bool trunk_follow_enabled; // a P25 control channel (codeplug_channel_p25_trunk()), not scanning: follows grants
@@ -129,6 +144,7 @@ static void note_encrypted(uint16_t group_id, bool encrypted);
 /* transmit (transmit()): the encoder and the data unit being made, in the overlay */
 static volatile uint16_t tx_nac = CODEPLUG_P25_NAC_DEFAULT; // p25_radio_set_target()
 static volatile uint16_t tx_tgid = 1;
+static volatile uint16_t tx_kid; // p25_radio_set_key()
 #define TX_NAC     tx_nac
 #define TX_TGID    tx_tgid
 #define TX_STATUS  2     // the status dibits: 10, "unknown, for talkaround"
@@ -194,6 +210,7 @@ static struct {
     bool active;
     uint32_t src;
     uint32_t tg_or_pc;
+    bool encrypted, muted, wrong_key;
 } published;
 
 static void call_publish(void)
@@ -201,7 +218,9 @@ static void call_publish(void)
     uint32_t tg_or_pc = p25_call_tg_or_pc(&call);
     char text[LAST_HEARD_TEXT_SIZE];
 
-    if ((call.active == published.active) && (call.src == published.src) && (tg_or_pc == published.tg_or_pc)) {
+    if ((call.active == published.active) && (call.src == published.src) && (tg_or_pc == published.tg_or_pc) &&
+        (call.encrypted == published.encrypted) && (call.muted == published.muted) &&
+        (call.wrong_key == published.wrong_key)) {
         return;
     }
     // a call with no identity (source 0 or all units, #324) not listed: nothing to show or call back
@@ -216,6 +235,9 @@ static void call_publish(void)
     published.active = call.active;
     published.src = call.src;
     published.tg_or_pc = tg_or_pc;
+    published.encrypted = call.encrypted;
+    published.muted = call.muted;
+    published.wrong_key = call.wrong_key;
 
     ui_event_t ev = {.type = UI_EVENT_DATA, .what = UI_DATA_SIGNAL};
 
@@ -228,9 +250,10 @@ static void call_publish(void)
 static void call_end(bool hang)
 {
     bool was_active = call.active; // a followed call can end before its voice came
-    hang = hang && was_active && following_call && !call.encrypted && (extra_options_p25_hang_ms() > CALL_TIMEOUT);
+    hang = hang && was_active && following_call && !call.muted && !sync_wait &&
+           (extra_options_p25_hang_ms() > CALL_TIMEOUT);
     bool restore_control = following_call && !hang;
-    if (following_call && call.encrypted) { // found encrypted on the voice channel: its updates not followed
+    if (following_call && call.muted) { // found encrypted on the voice channel, no key: its updates not followed
         note_encrypted(call.tgid, true);
     }
     if (call.active) {
@@ -251,6 +274,7 @@ static void call_end(bool hang)
     }
     call.active = false;
     call.voice_freq = 0;
+    p25_crypt_rx_lost(&crypt);
     following_call = hang;
     hanging = hang;
     if (hang) {
@@ -272,6 +296,9 @@ static void call_begin(void)
         memset(&call, 0, sizeof(call));
         call.active = true;
         imbe_dec_init(&dec);
+        p25_crypt_rx_lost(&crypt);
+        p25_key_check_call(&key_check);
+        sync_wait = rx_key_channel;
         last_ldu = xTaskGetTickCount(); // the timeout from now (else the last call's time ends it at once)
         voice_play_prepare();           // the speaker on while the voice comes (the HDU is before it)
         call_start_stats = p25_radio_stats;
@@ -281,9 +308,15 @@ static void call_begin(void)
             call.src = followed.source_id;
             call.src_known = true;
             call.encrypted = (followed.service_options & P25_SERVICE_ENCRYPTED) != 0;
+            sync_wait = sync_wait || call.encrypted;
             call.voice_freq = followed_freq;
         }
     }
+}
+
+void p25_radio_set_key(uint16_t kid)
+{
+    tx_kid = kid;
 }
 
 // The channel's NAC: a call with another one isn't ours (as CTCSS in FM)
@@ -385,21 +418,68 @@ static bool grant_wanted(const p25_group_grant *grant)
     return p25_group_grant_matches_target(grant, tx_tgid);
 }
 
-// A voice frame decoded into the playback's queue (an encrypted call's: not played, no key)
-static void voice(const uint8_t imbe[18])
+// The encryption sync of an HDU or an LDU2: clear, or the key it names looked up. Its MI is p25_crypt_rx_mi()'s, after
+// the LDU2's own voice
+static void encryption_sync(const p25_es *es)
 {
+    bool encrypted = (es->algid != P25_ALGID_CLEAR) && (es->algid != 0);
+    bool playable = !encrypted;
+
+    if (encrypted && (es->algid == P25_ALGID_AES256) && (es->kid != 0)) {
+        if (rx_kid != es->kid) {
+            uint8_t key[P25_KEY_SIZE];
+
+            rx_kid = 0;
+            p25_crypt_wipe(&crypt);
+            if (p25_keys_get(es->kid, key)) {
+                p25_crypt_set_key(&crypt, key);
+                rx_kid = es->kid;
+            }
+            memset(key, 0, sizeof(key));
+        }
+        playable = (rx_kid == es->kid);
+    }
+    call.encrypted = encrypted;
+    call.algid = es->algid;
+    call.kid = es->kid;
+    call.muted = !playable;
+    call.wrong_key = encrypted && playable && key_check.wrong && (key_check.kid == es->kid);
+    sync_wait = false;
+}
+
+// A voice frame (k: 0 - 8 of an LDU1 or LDU2) decoded into the playback's queue; an encrypted call's without its key
+// (or with the wrong one) or before its MI, and a call's that may be encrypted before its encryption sync: not played
+static void voice(const uint8_t imbe[18], bool ldu2, int k)
+{
+    uint8_t u88[88];
+    imbe_errors err;
+
+    imbe_decode_frame(imbe, u88, &err);
+    bool playable = !call.muted && !sync_wait && (!call.encrypted || p25_crypt_voice(&crypt, ldu2, k, u88));
+    if (playable && call.encrypted) {
+        if (err.e0 <= 1) { // its pitch received as sent
+            call.wrong_key = p25_key_check_frame(&key_check, rx_kid, u88);
+        }
+        playable = !call.wrong_key;
+    }
+    if (!playable) {
+        p25_radio_stats.imbe_frames++;
+        voice_skipped = true;
+        return;
+    }
+    if (voice_skipped) {
+        voice_skipped = false;
+        imbe_dec_init(&dec);
+    }
     int16_t *out = voice_play_frame();
     if (!out) { // the playback fell behind: the newest frame dropped
         p25_radio_stats.pcm_drops++;
         return;
     }
-    int kind = imbe_dec_frame(&dec, imbe, out);
+    int kind = imbe_dec_parms_frame(&dec, u88, &err, out);
     p25_radio_stats.imbe_frames++;
     if (kind != 'V') {
         p25_radio_stats.imbe_repeat++;
-    }
-    if (call.encrypted) {
-        return;
     }
     voice_play_put();
 }
@@ -484,7 +564,8 @@ static void unit(int duid)
         call.nac = f->nac;
         if (f->es.ok) {
             call.tgid = f->tgid;
-            call.encrypted = (f->es.algid != P25_ALGID_CLEAR) && (f->es.algid != 0);
+            encryption_sync(&f->es);
+            p25_crypt_rx_mi(&crypt, f->es.mi, now_ms());
         }
         break;
     case P25_DUID_LDU1:
@@ -495,6 +576,10 @@ static void unit(int duid)
         p25_radio_stats.ldus++;
         if (duid == P25_DUID_LDU1) {
             if (f->lc.ok && !f->lc.protect && lc_is_call(&f->lc)) {
+                if ((f->lc.svc & P25_SERVICE_ENCRYPTED) && (call.algid == 0)) { // before the first encryption sync
+                    call.encrypted = true;
+                    sync_wait = true;
+                }
                 call.lco = f->lc.lco;
                 call.tgid = f->lc.tgid;
                 call.src = f->lc.src;
@@ -503,11 +588,16 @@ static void unit(int duid)
             } else if (!f->lc.ok) {
                 p25_radio_stats.lc_bad++;
             }
-        } else if (f->es.ok) {
-            call.encrypted = (f->es.algid != P25_ALGID_CLEAR) && (f->es.algid != 0);
+        }
+        if (ldu_voiced == 0) { // none decoded as it came: the first one was in most of an LDU ago
+            p25_crypt_rx_ldu(&crypt, duid == P25_DUID_LDU2, now_ms() - LDU_VOICE_MS);
         }
         for (int k = ldu_voiced; k < 9; k++) { // the ones not decoded as they came (receive())
-            voice(f->imbe[k]);
+            voice(f->imbe[k], duid == P25_DUID_LDU2, k);
+        }
+        if ((duid == P25_DUID_LDU2) && f->es.ok) { // about the superframe that starts now: after this LDU's voice
+            encryption_sync(&f->es);
+            p25_crypt_rx_mi(&crypt, f->es.mi, now_ms());
         }
         break;
     case P25_DUID_TDU:
@@ -541,10 +631,15 @@ static void receive(uint8_t dibit)
     } else if ((ready > ldu_voiced) && nac_ours(rx.frame.nac)) {
         call_begin();
         last_ldu = xTaskGetTickCount();
+        bool ldu2 = (rx.frame.duid == P25_DUID_LDU2);
+        if (ldu_voiced == 0) {
+            p25_crypt_rx_ldu(&crypt, ldu2, now_ms());
+        }
         while (ldu_voiced < ready) {
             uint8_t imbe[18];
-            p25_rx_ldu_frame(&rx, ldu_voiced++, imbe);
-            voice(imbe);
+            int k = ldu_voiced++;
+            p25_rx_ldu_frame(&rx, k, imbe);
+            voice(imbe, ldu2, k);
         }
     }
 }
@@ -594,6 +689,8 @@ static void rx_init(void)
     ldu_voiced = 0;
     tap_n = 0;
     memset(&call, 0, sizeof(call));
+    p25_crypt_wipe(&crypt); // a transmission's, or what another mode left in the overlay
+    rx_kid = 0;
 }
 
 static void samples(int16_t *x, int n)
@@ -640,6 +737,52 @@ static void end_call(void)
     }
 }
 
+// the recording's samples until the task reads them (p25_phy.c afrec_ring(): the 1 ms tick writes)
+#define REC_RING 1024
+static int16_t rec_ring[REC_RING] OVERLAY_BSS;
+
+// The MI a transmission starts with: from the receiver's noise (the discriminator's last samples), the clocks, the
+// radio's ID (radios with the same key) and the MIs before
+#define SEED_SAMPLES 256
+static void new_mi(uint8_t mi[P25_CRYPT_MI_SIZE])
+{
+    static struct {
+        uint32_t count, us, time, id;
+        uint8_t last[P25_CRYPT_MI_SIZE];
+        uint8_t pad[7];
+        uint8_t noise[16];
+    } seed;
+    uint8_t noise[P25_CRYPT_MI_SIZE];
+
+    p25_crypt_new_mi(&crypt, rec_ring, SEED_SAMPLES * sizeof(rec_ring[0]), noise);
+    for (int i = 0; i < (int)sizeof(noise); i++) {
+        seed.noise[i] ^= noise[i];
+    }
+    seed.count++;
+    seed.us = systime_get_us();
+    seed.time = datetime_now();
+    seed.id = codeplug_get_dmr_id();
+    p25_crypt_new_mi(&crypt, &seed, sizeof(seed), mi);
+    memcpy(seed.last, mi, sizeof(seed.last));
+}
+
+// The key of the channel into crypt, and the encryption sync of the first superframe; false: the key isn't there
+static bool tx_encryption(uint16_t kid, p25_es *es)
+{
+    uint8_t key[P25_KEY_SIZE];
+
+    if (!p25_keys_get(kid, key)) {
+        return false;
+    }
+    p25_crypt_set_key(&crypt, key);
+    memset(key, 0, sizeof(key));
+    es->algid = P25_ALGID_AES256;
+    es->kid = kid;
+    new_mi(es->mi);
+    p25_crypt_set_mi(&crypt, es->mi);
+    return true;
+}
+
 /* A transmission while the PTT stays held (afrx.c: the playback and the recording off): the mic on, 20 ms frames into
    the encoder, 9 frames an LDU (LDU1, LDU2 in turn) into the physical layer's FIFO after an HDU; the transmitter
    keyed at once (p25_tx_rf_after 0: the HDU goes out while the first frames are encoded). The PTT released: the LDU
@@ -655,10 +798,21 @@ static void transmit(void)
     lc.lco = 0x00;
     lc.tgid = TX_TGID;
     lc.src = codeplug_get_dmr_id() & 0xFFFFFF;
-    p25_lc_pack(&lc);
     p25_es es;
     memset(&es, 0, sizeof(es));
     es.algid = P25_ALGID_CLEAR;
+    uint16_t kid = tx_kid;
+    if (kid != 0) {
+        if (!tx_encryption(kid, &es)) { // never in clear instead (radio_tx.c tx_check() refuses the PTT before)
+            while (afrx_ptt_held()) {
+                vTaskDelay(pdMS_TO_TICKS(10));
+            }
+            afrx_fifo_finish(false);
+            return;
+        }
+        lc.svc = P25_SERVICE_ENCRYPTED;
+    }
+    p25_lc_pack(&lc);
     for (uint32_t k = 0; k < p25_tx_lead; k++) {
         for (uint32_t i = 0; i < P25_PHY_BLOCK_BYTES * 4; i++) {
             tx_unit[i] = (i & 1) ? 3 : 1;
@@ -666,6 +820,9 @@ static void transmit(void)
         p25_phy_tx_put(tx_unit, P25_PHY_BLOCK_BYTES * 4);
     }
     p25_phy_tx_put(tx_unit, p25_tx_hdu(tx_unit, TX_NAC, &es, 0, TX_TGID, TX_STATUS));
+    if (kid != 0) {
+        p25_crypt_mi_next(es.mi); // the first LDU2 says the second superframe's
+    }
 
     int16_t mic[IMBE_N];
     uint32_t tone_phase = 0;
@@ -724,6 +881,9 @@ static void transmit(void)
             continue;
         }
         p25_tx_stats[2]++;
+        if ((kid != 0) && !p25_crypt_voice(&crypt, (k & 1) != 0, nf, u)) {
+            memset(u, 0, sizeof(u)); // can't be (the key is there): nothing of the voice then
+        }
         imbe_encode_frame(u, tx_imbe[nf++]);
         // the LDU as far as its frames encoded fix it into the FIFO now (p25_tx_ldu_ready()), not all of it once the
         // ninth is: a frame goes out about as soon as it is encoded
@@ -753,16 +913,16 @@ static void transmit(void)
         if (ending && ((k & 1) == 0)) {
             break; // an LDU2 last
         }
+        if ((kid != 0) && ((k & 1) == 0)) { // the superframe the LDU2 told of
+            p25_crypt_set_mi(&crypt, es.mi);
+            p25_crypt_mi_next(es.mi);
+        }
     }
     if (started) {
         p25_phy_tx_put(tx_unit, p25_tx_tdu(tx_unit, TX_NAC, TX_STATUS));
     }
     afrx_fifo_finish(started); // sent out, the RF off, the mic off
 }
-
-// the recording's samples until the task reads them (p25_phy.c afrec_ring(): the 1 ms tick writes)
-#define REC_RING 1024
-static int16_t rec_ring[REC_RING] OVERLAY_BSS;
 
 static const afrx_ops_t ops = {
     .bw = AFREC_BW_FLAT, // no band-pass, no de-emphasis
@@ -804,6 +964,7 @@ uint16_t p25_radio_shown_nac(uint16_t channel_nac)
 void p25_radio_start(void)
 {
     uint32_t control_before = control_frequency;
+    codeplug_channel_t channel;
 
     p25_band_plan_reset(&band_plan);
     control_frequency = radio_rx_frequency();
@@ -811,6 +972,7 @@ void p25_radio_start(void)
     if (!trunk_follow_enabled || (control_frequency != control_before)) {
         hold_group = 0; // left the trunking channel: the hold ends
     }
+    rx_key_channel = radio_get_channel(&channel) && (codeplug_p25_key(&channel) != 0);
     rx_group_count = 0;
     memset(encrypted_groups, 0, sizeof(encrypted_groups));
     if (trunk_follow_enabled) {
