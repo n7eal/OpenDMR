@@ -87,18 +87,19 @@
 volatile p25_radio_stats_t p25_radio_stats;
 
 /* for tools/debug/p25_monitor.py and p25_txcheck.py: the last dibits received in blocks of 144 (type P25_TAP_AIR: in
-   the order on the air), and the last calls */
+   the order on the air) */
 #define P25_TAP_AIR 0x10
 p25_tap_block_t p25_tap[P25_TAP_BLOCKS];
 volatile uint32_t p25_tap_head; // blocks written, p25_tap[head % P25_TAP_BLOCKS] the next
-p25_call_log_t p25_call_log[P25_CALL_LOG];
-volatile uint32_t p25_call_log_head;
 static p25_radio_stats_t call_start_stats;
 static uint32_t call_start_ms;
 
 /* the demodulator, the receiver, the decoder and the voice queue: in the P25 overlay (ckcpu.ld), claimed while the
    receiver runs (afrx.c) */
 #define OVERLAY_BSS __attribute__((section(".p25_bss")))
+// the last calls, for p25_monitor.py, begun again after another mode: the RAM outside the overlays is full
+p25_call_log_t p25_call_log[P25_CALL_LOG] OVERLAY_BSS;
+volatile uint32_t p25_call_log_head OVERLAY_BSS;
 static p25_demod dm OVERLAY_BSS;
 static p25_rx rx OVERLAY_BSS;
 static int ldu_voiced; // voice frames of the LDU coming in decoded already (receive())
