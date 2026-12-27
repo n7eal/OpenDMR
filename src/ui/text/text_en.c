@@ -635,4 +635,5 @@ const char *const text_en[TEXT_COUNT] = {
     [TEXT_ENCRYPTION] = "Encryption",
     [TEXT_NO_KEY] = "NO KEY",
     [TEXT_UI_NO_KEY_HINT] = "Load the key with CPS",
+    [TEXT_WRONG_KEY] = "WRONG KEY",
 };

@@ -77,4 +77,16 @@ void p25_crypt_rx_mi(p25_crypt_t *c, const uint8_t mi[P25_CRYPT_MI_SIZE], uint32
 void p25_crypt_rx_ldu(p25_crypt_t *c, bool ldu2, uint32_t now_ms);
 void p25_crypt_rx_lost(p25_crypt_t *c); // the call ended: no MI until the next one received
 
+// Another key under the same key ID: P25 has nothing to tell it by, but speech has. A frame's pitch (b0) is 0 - 207 (216 -
+// 219 silence); with the wrong key one frame in six has another value, which is seen after about 0.4 s.
+typedef struct {
+    uint16_t kid;
+    int8_t score; // over 0: the frames looked like speech, under 0: like noise
+    bool wrong;
+} p25_key_check_t;
+
+void p25_key_check_call(p25_key_check_t *c); // a call begins: a key found wrong stays so until its frames are speech
+// A frame decrypted with the key kid, received without bit errors in its pitch: true when the key is the wrong one
+bool p25_key_check_frame(p25_key_check_t *c, uint16_t kid, const uint8_t u88[88]);
+
 #endif

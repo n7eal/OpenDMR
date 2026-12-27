@@ -252,3 +252,36 @@ void p25_crypt_rx_lost(p25_crypt_t *c)
     c->have_stream = false;
     c->last = -1;
 }
+
+#define CHECK_BAD   15 // against 1 for a good frame: about their likelihoods, wrong key to right key
+#define CHECK_WRONG (-30)
+#define CHECK_MIN   (-45) // 0.9 s of speech until the key is trusted again
+#define CHECK_MAX   30
+
+void p25_key_check_call(p25_key_check_t *c)
+{
+    if (c->score > 0) {
+        c->score = 0;
+    }
+}
+
+bool p25_key_check_frame(p25_key_check_t *c, uint16_t kid, const uint8_t u88[88])
+{
+    if (c->kid != kid) {
+        c->kid = kid;
+        c->score = 0;
+        c->wrong = false;
+    }
+    int pitch = 0; // b0's top 6 bits
+    for (int i = 0; i < 6; i++) {
+        pitch = (pitch << 1) | (u88[i] & 1);
+    }
+    int score = c->score + (((pitch >= (208 >> 2)) && (pitch != (216 >> 2))) ? -CHECK_BAD : 1);
+    c->score = (int8_t)((score < CHECK_MIN) ? CHECK_MIN : (score > CHECK_MAX) ? CHECK_MAX : score);
+    if (c->score <= CHECK_WRONG) {
+        c->wrong = true;
+    } else if (c->score >= 0) {
+        c->wrong = false;
+    }
+    return c->wrong;
+}

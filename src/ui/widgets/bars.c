@@ -270,7 +270,8 @@ void bars_draw_mode(const bars_mode_t *data)
     int32_t right = FB_WIDTH - WIDGET_MARGIN;
 
     if (data->right) {
-        draw_text(right, text_y, data->right, font, FONT_ALIGN_RIGHT, THEME_COLOUR_TEXT_LABEL);
+        draw_text(right, text_y, data->right, font, FONT_ALIGN_RIGHT,
+                  data->right_warning ? THEME_COLOUR_WARNING : THEME_COLOUR_TEXT_LABEL);
         right -= font_text_width(font, data->right) + 10;
     }
     draw_aprs_mark(right, text_y);

@@ -42,6 +42,7 @@ typedef struct {
     bool active;     // a call is being received
     bool encrypted;  // on the air (its ALGID isn't clear, or the grant or the link control says so)
     bool muted;      // encrypted, and the radio can't decrypt it (no such key, or not AES-256)
+    bool wrong_key;  // encrypted with another key than the radio's with that key ID, by its sound: not played
     uint8_t algid;   // its last encryption sync: the algorithm ID (0: none heard yet) and the key ID
     uint16_t kid;
     uint16_t nac;

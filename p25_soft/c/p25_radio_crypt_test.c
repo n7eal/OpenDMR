@@ -111,6 +111,7 @@ void p25_phy_tx_frame(uint32_t fn, uint8_t u88[88]) // a voice frame of its own 
     for (int i = 0; i < 88; i++) {
         u88[i] = (uint8_t)(((fn * 2654435761u) >> (i % 29)) & 1);
     }
+    u88[0] = 0; // a pitch that speech has (p25_key_check_frame())
 }
 
 /* the codec: the frame's number found in what would be played, to compare */
@@ -269,6 +270,7 @@ int main(void)
 {
     static uint8_t clear[sizeof(air)], first[sizeof(air)];
     uint8_t key[32];
+    int noise = 0, again = 0;
 
     add_key(0, 0x1234, 0);
     add_key(1, 7, 100);
@@ -363,11 +365,34 @@ int main(void)
     hear(AT(0), air_n);
     CHECK(frames_played == 0);
 
-    /* the wrong key with that ID: noise, nothing better can be done */
-    add_key(0, 0x1234, 1);
+    /* another key with that ID: noise until its sound tells, then nothing, the calls after it neither */
+    for (uint8_t other = 1; other <= 20; other++) {
+        memset(&key_check, 0, sizeof(key_check));
+        add_key(0, 0x1234, other);
+        listen_from(0);
+        hear(0, air_n);
+        CHECK((heard_n == 0) && (garbage > 0) && (garbage < 60) && seen.wrong_key && !seen.muted);
+        noise += garbage;
+        hear(0, air_n);
+        CHECK((heard_n == 0) && (frames_played == garbage));
+        again += garbage;
+    }
+    printf("noise played, wrong key: %d frames of the first call, %d of the second\n", noise / 20, (again - noise) / 20);
+    CHECK((noise / 20 < 25) && (again == noise));
+
+    /* calls in clear are heard all the same, and one with the right key once it sounds like speech */
+    send(0, LDUS);
     listen_from(0);
     hear(0, air_n);
-    CHECK((heard_n == 0) && (garbage == ALL));
+    CHECK(heard_run(0, ALL) && !seen.wrong_key);
+    add_key(0, 0x1234, 0);
+    send(0x1234, LDUS);
+    listen_from(0);
+    hear(0, air_n);
+    CHECK((garbage == 0) && (heard_n >= ALL - 45) && (heard_fn[heard_n - 1] == ALL - 1) && !seen.wrong_key);
+    listen_from(0);
+    hear(0, air_n);
+    CHECK(heard_run(0, ALL));
 
     /* a channel with a key that isn't in the radio, or no table: never on the air */
     send(0x4444, LDUS);

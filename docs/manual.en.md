@@ -283,10 +283,13 @@ comes the talk group, with the NAC on the right of its line (e.g. `NAC 293`).
     Clear calls are still played on a channel with encryption. A call joined in the middle is heard from the next
     encryption sync on (0.4 s, 0.7 s at most).
   - Who calls which talk group stays readable for everybody, as the standard has it; only the voice is encrypted.
-    Nothing proves who sent it, and another key under the same key ID gives noise.
+    Nothing proves who sent it.
+  - Another key under the same key ID: the standard has nothing to tell it by, but the radio hears that it isn't speech
+    and stops playing it after about 0.4 s of noise, with `WRONG KEY` and the key ID in the bottom bar. The calls after
+    it are silent from the start; once the keys agree again the first call is heard after about 1 s.
   - The keys are not protected in the radio nor in codeplug files. **A firmware without this function transmits these
     channels in clear**: take the encryption off them before going back to one.
-  - It has only been tested on a computer so far, not against another maker's radio. Use it only where your licence
+  - Tested on the air between radios with OpenDMR and with RadioFoundry, not against commercial radios. Use it only where your licence
     allows encryption; amateur radio in most countries doesn't.
 - Known issues and the technical details: [docs/p25.md](p25.md) (in Chinese).
 

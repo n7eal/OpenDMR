@@ -4,6 +4,7 @@
 
 const uint32_t text_key_hashes[TEXT_COUNT] = {
     0x00DA2F26u, // TEXT_FONT_SIZE_LARGE
+    0x016830D0u, // TEXT_WRONG_KEY
     0x018F7BC1u, // TEXT_CPS_KEEP_CABLE
     0x0236A512u, // TEXT_THEME_FG_BD_COLOUR
     0x04ABE81Eu, // TEXT_PRIVATE
@@ -639,6 +640,7 @@ const uint32_t text_key_hashes[TEXT_COUNT] = {
 
 const uint16_t text_key_ids[TEXT_COUNT] = {
     TEXT_FONT_SIZE_LARGE,
+    TEXT_WRONG_KEY,
     TEXT_CPS_KEEP_CABLE,
     TEXT_THEME_FG_BD_COLOUR,
     TEXT_PRIVATE,

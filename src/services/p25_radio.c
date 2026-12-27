@@ -111,6 +111,7 @@ static int tap_n;
 
 static p25_call_t call;
 static uint16_t rx_kid;     // the key in crypt while receiving; 0: none
+static p25_key_check_t key_check; // is it the one the call is encrypted with
 static bool rx_key_channel; // the channel has a key: its calls may be encrypted
 static bool voice_skipped;  // frames not played since the last one played: the decoder starts again
 static bool sync_wait; // the call's encryption sync not heard yet, and it may be encrypted: nothing played before it
@@ -209,7 +210,7 @@ static struct {
     bool active;
     uint32_t src;
     uint32_t tg_or_pc;
-    bool encrypted, muted;
+    bool encrypted, muted, wrong_key;
 } published;
 
 static void call_publish(void)
@@ -218,7 +219,8 @@ static void call_publish(void)
     char text[LAST_HEARD_TEXT_SIZE];
 
     if ((call.active == published.active) && (call.src == published.src) && (tg_or_pc == published.tg_or_pc) &&
-        (call.encrypted == published.encrypted) && (call.muted == published.muted)) {
+        (call.encrypted == published.encrypted) && (call.muted == published.muted) &&
+        (call.wrong_key == published.wrong_key)) {
         return;
     }
     // a call with no identity (source 0 or all units, #324) not listed: nothing to show or call back
@@ -235,6 +237,7 @@ static void call_publish(void)
     published.tg_or_pc = tg_or_pc;
     published.encrypted = call.encrypted;
     published.muted = call.muted;
+    published.wrong_key = call.wrong_key;
 
     ui_event_t ev = {.type = UI_EVENT_DATA, .what = UI_DATA_SIGNAL};
 
@@ -294,6 +297,7 @@ static void call_begin(void)
         call.active = true;
         imbe_dec_init(&dec);
         p25_crypt_rx_lost(&crypt);
+        p25_key_check_call(&key_check);
         sync_wait = rx_key_channel;
         last_ldu = xTaskGetTickCount(); // the timeout from now (else the last call's time ends it at once)
         voice_play_prepare();           // the speaker on while the voice comes (the HDU is before it)
@@ -439,18 +443,26 @@ static void encryption_sync(const p25_es *es)
     call.algid = es->algid;
     call.kid = es->kid;
     call.muted = !playable;
+    call.wrong_key = encrypted && playable && key_check.wrong && (key_check.kid == es->kid);
     sync_wait = false;
 }
 
 // A voice frame (k: 0 - 8 of an LDU1 or LDU2) decoded into the playback's queue; an encrypted call's without its key
-// or before its MI, and a call's that may be encrypted before its encryption sync: not played
+// (or with the wrong one) or before its MI, and a call's that may be encrypted before its encryption sync: not played
 static void voice(const uint8_t imbe[18], bool ldu2, int k)
 {
     uint8_t u88[88];
     imbe_errors err;
 
     imbe_decode_frame(imbe, u88, &err);
-    if (call.muted || sync_wait || (call.encrypted && !p25_crypt_voice(&crypt, ldu2, k, u88))) {
+    bool playable = !call.muted && !sync_wait && (!call.encrypted || p25_crypt_voice(&crypt, ldu2, k, u88));
+    if (playable && call.encrypted) {
+        if (err.e0 <= 1) { // its pitch received as sent
+            call.wrong_key = p25_key_check_frame(&key_check, rx_kid, u88);
+        }
+        playable = !call.wrong_key;
+    }
+    if (!playable) {
         p25_radio_stats.imbe_frames++;
         voice_skipped = true;
         return;

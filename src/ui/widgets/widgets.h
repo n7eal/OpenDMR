@@ -189,6 +189,7 @@ typedef struct {
     const char *item1; // e.g. "5W"
     const char *item2; // e.g. "12.5K"
     const char *right; // right aligned, e.g. "DMO"; NULL: none
+    bool right_warning; // right in the warning's colour
     bool item2_fixed;  // item2 where the widest power label ends, whatever item1 is (it doesn't move with it)
 } bars_mode_t;
 

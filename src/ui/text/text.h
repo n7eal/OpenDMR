@@ -639,6 +639,7 @@ typedef enum {
     TEXT_ENCRYPTION,
     TEXT_NO_KEY,
     TEXT_UI_NO_KEY_HINT,
+    TEXT_WRONG_KEY,
     TEXT_COUNT
 } text_id_t;
 
