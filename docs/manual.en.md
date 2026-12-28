@@ -242,11 +242,13 @@ the 2nd to 4th decimals, 25 kHz the 2nd and 3rd, 6.25 kHz the 3rd to 5th, 5 and 
 
 **AM, USB and LSB are receive only** (the RF chip can only transmit FM): the bottom bar shows `Rx Only`, and the PTT
 shows "Switch to FM or DMR". AM's squelch goes by the noise, as FM's, and its gain follows the signal, so a strong
-station doesn't overdrive it; USB's and LSB's by the signal strength (0 %: always open), closing after the signal stayed
-under it for 0.5 s, so the pauses in speech don't cut the audio. In USB and LSB the step
-(Channel details, Step) has its own choices, 0.1 / 0.5 / 1 / 2.5 / 5 / 6.25 / 9 / 10 kHz, 100 Hz after the mode was switched to
-USB or LSB; tune to the suppressed carrier (e.g. 144.300 MHz), then a little either way until the voice sounds
-right. The mode is kept with the channel and the VFO; the CPS sees such a channel as analog.
+station doesn't overdrive it. AM's receive filter is the channel's bandwidth, 12.5 or 25 kHz (\* on the main screen, or
+Channel details): 12.5 kHz for most air band channels and all the 8.33 kHz ones, 25 kHz for stations that transmit some
+kHz off the channel, with nothing on the channels beside. USB's and LSB's squelch goes by the signal strength (0 %:
+always open), closing after the signal stayed under it for 0.5 s, so the pauses in speech don't cut the audio. In
+USB and LSB the step (Channel details, Step) has its own choices, 0.1 / 0.5 / 1 / 2.5 / 5 / 6.25 / 9 / 10 kHz, 100 Hz
+after the mode was switched to USB or LSB; tune to the suppressed carrier (e.g. 144.300 MHz), then a little either way
+until the voice sounds right. The mode is kept with the channel and the VFO; the CPS sees such a channel as analog.
 
 **16 – 137, 180 – 200 and 520 – 628 MHz are receive only**, in any mode; the PTT shows "OUT OF BAND". For aviation
 (108 – 137 MHz) set AM (SK1 + \*); the 8.33 kHz step (Channel details, Step) goes over the European 8.33 kHz channels
@@ -583,7 +585,7 @@ While transmitting:
   knob) is the current channel or frequency: Temp locks it out until the radio is switched off (as a short **\***),
   Permanent for good (as a held **\***; also after a Stop mode scan ended on it), Off puts it back in the scans,
   however it was locked out. It works at once.
-- Main menu → **Scan lockouts** lists all of them, the kind on the right: Temp (until power off), Saved (a VFO
+- Main menu → Tools → **Scan lockouts** lists all of them, the kind on the right: Temp (until power off), Saved (a VFO
   frequency), Zone skip / All skip (a channel, from the codeplug: also those set in the CPS or the channel details),
   and the P25 talk groups locked out of trunk following (`P25 TG …`, Temp or Saved).
   The menu key on a row unlocks it, the last row unlocks them all.
@@ -698,7 +700,22 @@ SK2 + # on a main screen: choose one and press the menu key, it becomes the tran
 
 **Press the menu key** on a main screen.
 
-<img src="manual/en/main-menu.png" alt="Main menu"> <img src="manual/en/main-menu-2.png" alt="Main menu 2">
+<img src="manual/en/main-menu.png" alt="Main menu"> <img src="manual/en/tools-menu.png" alt="Tools"> <img src="manual/en/about-menu.png" alt="About">
+
+The menus are pages of icons: the arrow keys move, the menu key opens the one selected, and **1 - 9** open one at once
+by its place (1 top left, 9 bottom right). The back key goes back.
+
+| Key | Main menu | |
+|---|---|---|
+| 1 | **Zone** | [Zone](#zone) |
+| 2 | **Contacts** | [Main menu → Contacts](#main-menu--contacts) |
+| 3 | **Last heard** | [Last heard](#last-heard) |
+| 4 | **Messages** | [Messages](#messages), the number of unread ones beside the icon |
+| 5 | **APRS** | Stations heard, Send beacon now, [APRS options](#aprs-options) |
+| 6 | **FM radio** | [FM radio](#fm-radio-sk1) |
+| 7 | **Tools** | 1 RSSI, 2 Freq detect, 3 [Scan lockouts](#7-scanning), 4 GPS, 5 Satellite, 6 SSTV, 7 ACARS, 8 [Weather Radio](#weather-radio) |
+| 8 | **Options** | [Options](#11-options) |
+| 9 | **About** | Radio info, Firmware info, [Calibration data](#calibration-data) |
 
 ### Zone
 
@@ -753,7 +770,9 @@ both ways, 12.5 kHz for a lower case letter; then the VFO screen shows. Nothing 
 
 ### Messages
 
-Main menu → **Messages** (with the number of unread ones): **Inbox**, **Outbox**, **Write message**, **Quick texts**. Each box
+<img src="manual/en/messages-menu.png" alt="Messages">
+
+Main menu → **Messages** (the number of unread ones beside its icon): **Inbox**, **Outbox**, **Write message**, **Quick texts**. Each box
 keeps 32 messages; when full, the oldest is replaced. A DMR channel sends DMR messages, an M17 channel M17 messages, an FM
 channel with an APRS configuration APRS messages (below); other channels can't send ("A DMR, M17 or APRS channel is needed"), nor can a channel the PTT may not transmit on ("Messages Rx Only",
 "Messages OUT OF BAND"), which sends no acknowledgement either; all receive.
@@ -791,6 +810,8 @@ name with the configuration's SSID, along its path, on the channel itself. Each 
 station acknowledges it; otherwise it is sent again every 30 s, 5 times at most, then **Sent** (**Not sent** when the
 channel was busy each time). A new message may be written meanwhile: the last one's resends stop. A message to this
 radio's callsign (with its SSID) goes into the inbox and is acknowledged; the other station's resends are stored once.
+Messages and acknowledgements from the Internet (ECHOMY, MPAD ...), which a gateway sends on in its own packet, are
+taken too.
 Messages to others show only in the APRS banner. | ~ { in the text go out as spaces. Bulletins (BLN) are not taken.
 
 **A new message** shows a notice with a sound: the left key reads it, the right key closes the notice. The status bar shows
@@ -899,7 +920,7 @@ with CPS".
 <img src="manual/en/sstv.png" alt="SSTV receive"> <img src="manual/en/sstv-zoom.png" alt="SSTV zoom">
 <img src="manual/en/sstv-menu.png" alt="SSTV menu"> <img src="manual/en/sstv-send.png" alt="SSTV send">
 
-Main menu → **SSTV** (after Satellite): slow-scan TV pictures, received and sent on the channel or VFO of the main
+Main menu → Tools → **SSTV**: slow-scan TV pictures, received and sent on the channel or VFO of the main
 screen, which must be **FM** (else: "Needs an FM channel"). The radio keeps **the received pictures** and **one
 picture to send** (written by the OpenDMR CPS's SSTV page, see [13](#13-cps-hotspot-firmware-update)), all at full
 size, kept when the radio is off. There is room for about 17 pictures in Robot 36, 12 in PD50 or 3 in PD120 (fewer
@@ -947,7 +968,7 @@ uplink is moved in steps too, without ending the transmission. Back returns to t
 
 <img src="manual/en/acars.png" alt="ACARS"> <img src="manual/en/acars-message.png" alt="ACARS message">
 
-Main menu → **ACARS** (after SSTV): the text messages between aircraft and the ground on VHF ACARS (air band, AM,
+Main menu → Tools → **ACARS**: the text messages between aircraft and the ground on VHF ACARS (air band, AM,
 2400 bit/s), receive only. The receiver runs only while this page is open; the channel of the main screen is left as
 it is, and the speaker stays silent.
 
@@ -970,6 +991,37 @@ say the flight.
 The last 250 or so messages are kept when the radio is off. The text is in each airline's own format, often
 abbreviations and numbers. Follow your country's rules on receiving aeronautical communications.
 
+### Weather Radio
+
+<img src="manual/en/weather.png" alt="Weather Radio"> <img src="manual/en/weather-alert.png" alt="A weather alert">
+
+Main menu → Tools → **Weather Radio**: the seven channels of NOAA Weather Radio in the USA (162.400 – 162.550 MHz; the
+Mexican earthquake alerts, SASMEX, use the same ones). They take no channel or zone places. Receive only, and only
+while this page is open.
+
+**▲ ▼** move, **◀ ▶** or the **knob** change the value:
+
+- **Channel**: WX1 162.550, WX2 162.400, WX3 162.475, WX4 162.425, WX5 162.450, WX6 162.500, WX7 162.525 (the digits
+  1 – 7 too).
+- **Sound**: **Alerts only** keeps the speaker silent until an alert comes; **Always** plays the broadcast. Both are
+  remembered.
+
+An alert opens the speaker with its data header (SAME) or its 1050 Hz tone, and it closes again when the end of the
+message is received, after 5 minutes at the latest. The weekly and monthly tests open it as well.
+
+Under **Alerts received** are the alerts whose header was decoded, the newest first; the last 16 or more are kept when
+the radio is off. The **menu key** opens one: what it is, who sent it, when it was issued, until when it is valid, the
+station and the areas. **◀ ▶** go to the newer or older one. **SK2 held + the menu key** deletes them all (asked first).
+An area is the state and the county's number (FIPS code), `OH 173`; `OH 069 NW` is a part of that county.
+
+**In the dual watch or on any channel.** An FM channel or VFO with the **Tone** `1050Hz` (after 254.1Hz) stays silent
+until an alert, and its alerts are listed on this page too. With `1750Hz` the squelch opens on a 1750 Hz call tone and
+closes when the signal ends. In the dual watch the short header is easily missed; the 1050 Hz tone lasts 8 – 10 s and
+is found. The scans skip these tones.
+
+**Don't rely on it for your safety**: a weak signal, another page open or a transmission can make it miss an alert. The
+header has no check sum: when the signal is poor, what is shown can be wrong.
+
 ### Radio info
 
 <img src="manual/en/radio-info.png" alt="Radio info">
@@ -984,15 +1036,32 @@ opens its page to type it with the digits (the menu key sets it; on the location
 
 Version (git commit), build time, chip, model, credits.
 
+### Calibration data
+
+<img src="manual/en/calibration.png" alt="Calibration">
+
+To look at only (to correct the frequency: [Freq calibration](#freq-calibration)): the factory calibration table (oscillator tune, receive level, power values at each frequency).
+**This firmware never changes the factory calibration.**
+
+The first row says where the calibration comes from:
+- An address (e.g. 0x0C0000): the stock calibration sector. The firmware also keeps a copy of it in its own area.
+- **Copy**: the stock sector is gone (another firmware or tool wrote over it); the copy kept earlier is used.
+- **Default**: neither the stock sector nor a copy exists; a generic default table is used (two radios averaged, the
+  lower power of the two). Digital modes transmit and receive, but frequency and power are not this radio's own.
+
+Once the stock sector is back (a backup written back, for example), it is used again from the next start.
+
 ## 11. Options
 
-Main menu → Options. On every settings list: ▲ ▼ choose, **◀ ▶ (or the knob) change the value**, the menu key opens
-a sub list or does an action (it doesn't change a value; "≡ Select" shows where it does something), the back key goes
-back. Settings work at once and are saved at power off. **The CPS doesn't read or write
+Main menu → Options, icons as the main menu. On every page of settings: ▲ ▼ choose, **◀ ▶ (or the knob) change the
+value**, the menu key opens a sub list or does an action (it doesn't change a value; "≡ Select" shows where it does
+something), the back key goes back. Settings work at once and are saved at power off. **The CPS doesn't read or write
 these settings.**
 
-Each row of a list has its number in front: the digits jump to it; a number of two digits is typed within 0.5 s (1
-then 2: the 12th row), slower the digit is a number of its own; else ▲ ▼.
+The settings are in groups, a heading over each. The selected one is opened in a frame: a number shows a slider with its
+smallest and largest value, a choice shows all it can be with the current one filled, a value too long for that is
+between two arrows. At the top right is its place on the page (`5/22`); the digits jump to a place: one of two digits is
+typed within 0.5 s (1 then 2: the 12th), slower the digit is a place of its own.
 
 <img src="manual/en/options.png" alt="Options">
 
@@ -1002,42 +1071,53 @@ then 2: the 12th row), slower the digit is a number of its own; else ▲ ▼.
 
 | Row | |
 |---|---|
+| **Keypad** | |
 | Key long / Key rpt | Long press time; repeat interval of a held key |
 | Auto lock | Locks the keypad and the PTT after this long without use (Off / minutes) |
 | Auto lock PTT | On (default): the auto lock locks the PTT too; Off: only the keypad, the PTT still transmits. With a Lock PIN the PTT is always locked |
+| **PIN** | |
 | Lock PIN / Power-on PIN / Change PIN | See [PINs](#pins) |
-| Hotspot | Off / MMDVM / BlueDV (see [13](#13-cps-hotspot-firmware-update)) |
-| Batt. Cal | Correction of the battery voltage shown (±0.5 V) |
+| **Battery and sleep** | |
 | Eco Level | How much the receiver saves power |
-| Safe Pwr-On | Kept for later: no effect in this firmware yet |
 | Auto sleep / Sleep: RF is activity | Sleep after this long without use: Off / 30 / 60 / 90 / 120 / 180 min. Asleep, the screen, the receiver, the GPS and the FM radio are off (no calls heard, no APRS beacons); any key or the knob wakes the radio where it was, and that key does nothing else (the PTT doesn't transmit). With the knob on the power can't be cut, so the radio sleeps instead of switching off. Transmitting, scanning, the hotspot and the cable count as use; with the second on, a received signal does too |
-| Sat | Kept for later (Manual / Auto): no effect yet |
+| Safe Pwr-On | Kept for later: no effect in this firmware yet |
+| Batt. Cal | Correction of the battery voltage shown (±0.5 V) |
+| **GPS and satellites** | |
 | GPS | Off / On / NMEA (NMEA sentences out of the programming cable) |
-| Keep menu places | On: the menus open where they were left, also after power off (off: only until power off) |
+| Sat | Kept for later (Manual / Auto): no effect yet |
+| **My IDs** | |
 | User DMR ID | Your DMR ID; the menu key opens the number entry |
 | NXDN ID | Your NXDN ID (1 - 65535); the menu key opens the number entry, 0 clears it; not set: "(DMR ID)", the DMR ID used |
+| **Other** | |
+| Hotspot | Off / MMDVM / BlueDV (see [13](#13-cps-hotspot-firmware-update)) |
+| Keep menu places | On: the menus open where they were left, also after power off (off: only until power off) |
 
 ### Radio options
 
-<img src="manual/en/radio-options.png" alt="Radio options"> <img src="manual/en/radio-options-2.png" alt="Radio options 2"> <img src="manual/en/radio-options-3.png" alt="Radio options 3">
+<img src="manual/en/radio-options.png" alt="Radio options"> <img src="manual/en/radio-options-2.png" alt="Radio options 2">
 
 | Row | |
 |---|---|
-| Band Limits | Off / On (amateur bands) / CPS (as set in the CPS) |
-| Filter time | After a DMR talk group is heard, only that one is heard for this long |
+| **Scan** | |
 | Scan delay, Scan dwell, Scan mode, Scan On Boot, Scan zones, Priority channel | See [7](#7-scanning) |
-| Boot screen | Boot screen and boot melody at power on (off by default: straight to the main screen) |
+| **Squelch** | |
 | VHF / 220 / UHF Squelch | Default squelch of the channels of each band (50 % on a new radio; 0 % always open, 10 % opens on a very weak signal, 60 % and above hold strong signals only, 65 to 100 % are the same tightest level) |
-| PTT latch | One press of the PTT starts transmitting, another one stops; needs the channel's TOT |
-| Allow PC | Off / On / PTT (a private call heard: the PTT calls back) |
+| **Transmit** | |
 | Default Power | Power of a new channel and of a VFO used the first time (each keeps its own after), and of old channels set to "radio" |
 | Power To All | The default power into every channel and VFO A / B (asked first) |
 | User Power | PA drive of the "user" power level (+W-), 0 - 4100 (steps of 10 with SK2 held) |
-| DMR crc | Off: DMR data CRC errors are ignored |
-| DMR SMS format | The format DMR messages are sent in, see [Messages](#messages) |
-| DMR auto answer | On (default): call alerts and radio checks for this radio are answered; Off: not, see [Last heard](#last-heard) |
-| P25 VC hang | P25 trunk following: how long the radio stays on the voice channel after a call, a reply there played (0.4 s, the default: back to the control channel at once; 1, 2, 3, 5, 10 s) |
+| PTT latch | One press of the PTT starts transmitting, another one stops; needs the channel's TOT |
+| Band Limits | Off / On (amateur bands) / CPS (as set in the CPS) |
 | SSB TX | On: USB / LSB channels transmit (a test: the other sideband is not suppressed far enough yet). Off again at every power on |
+| **Digital modes** | |
+| Allow PC | Off / On / PTT (a private call heard: the PTT calls back) |
+| Filter time | After a DMR talk group is heard, only that one is heard for this long |
+| DMR crc | Off: DMR data CRC errors are ignored |
+| DMR auto answer | On (default): call alerts and radio checks for this radio are answered; Off: not, see [Last heard](#last-heard) |
+| DMR SMS format | The format DMR messages are sent in, see [Messages](#messages) |
+| P25 VC hang | P25 trunk following: how long the radio stays on the voice channel after a call, a reply there played (0.4 s, the default: back to the control channel at once; 1, 2, 3, 5, 10 s) |
+| **Other** | |
+| Boot screen | Boot screen and boot melody at power on (off by default: straight to the main screen) |
 
 RAS repeaters need `DMR crc = Off`: their LC CRC is computed with a secret key, so the standard check fails on purpose.
 The FEC still runs; only the final CRC check is skipped.
@@ -1050,6 +1130,8 @@ for good).
 ### Display options
 
 <img src="manual/en/display-options.png" alt="Display options"> <img src="manual/en/display-options-2.png" alt="Display options 2">
+
+The groups: Brightness, LEDs, Look (Theme, Style, Font size), Main screen, Calls and Time.
 
 Brightness (day), Nite bright, Min bright (the backlight when "off"); Mode (Auto / Squelch / Manual / Buttons),
 Timeout; Auto night; LEDs; Standby LED (the green LED flashes briefly every 4 s while nothing is
@@ -1091,21 +1173,24 @@ each in the source (`src/graphics/themes/`).
 
 | Row | |
 |---|---|
-| Timeout beep | On: the last 5 seconds of a transmit timeout (TOT) beep once a second, not muted by No Keys |
+| **Beeps** | |
 | Beep vol | Volume of the key beeps and other beeps |
 | DMR beep | DMR transmit start / stop beeps (a talk permit tone set in the CPS replaces the start beep) |
 | RX beep | Beeps on receive: None / Carrier (when it ends) / Talker (when a DMR talker ends) / Talker+start (when it starts too) / Both (carrier and talker) / All |
+| Timeout beep | On: the last 5 seconds of a transmit timeout (TOT) beep once a second, not muted by No Keys |
+| Prompt | Silent (no key beeps, no prompt beeps) / Beep / No Keys (key beeps off, prompts still beep); no voice prompts yet |
+| **Transmit** | |
 | FM Tx tones | FM transmit tones (below) |
 | Digital mic / FM mic | Microphone gain: Digital mic for all the digital modes (DMR, P25, NXDN, YSF, D-STAR, M17; default 16, 1 dB a step; 10 dB quieter than up to 0.12.10, where it was louder than most stations: raise it if you are told you sound too quiet), FM mic for FM |
 | VOX Thres. / VOX Tail | VOX: 0 = off, smaller is more sensitive; how long it keeps transmitting after you stop |
-| Prompt | Silent (no key beeps, no prompt beeps) / Beep / No Keys (key beeps off, prompts still beep); no voice prompts yet |
+| **Received audio** | |
+| Bass / Treble | The received voice's low (below ~400 Hz) and high (above ~2 kHz) tones, -6 .. +6 dB in 2 dB steps, 0 = off (default), in every mode. On FM, while one is set, the sound goes through the radio's CPU (as on APRS channels: about 10 ms later, its hiss reduced with APRS denoise on) |
+| Rx AGC | Automatic gain of digital voice receive: DMR, P25, YSF, D-STAR, M17, NXDN (Off / Very soft / Soft / Medium / Loud / Max: how loud it levels the voice; Loud suits most, Max is at the edge of clipping); FM is not processed |
+| APRS sound | On (default): a channel that receives APRS plays as any FM channel (the packets heard); Off: its speaker stays silent, the packets are still decoded (Last heard, the banner), e.g. an APRS frequency on VFO B in dual watch. The Monitor key still opens it |
+| APRS denoise | On (default): on a channel that receives APRS, the FM sound (played through the radio's CPU there) has its background hiss and whine reduced; Off: played as received |
 
 Your own tones (CPS, General > Tones): a **boot tone**, a **talk permit tone** (when PTT is pressed in a digital mode,
 before the radio transmits) and a **low battery tone**, as Hz/ms notes; empty: the built-in tone (talk permit: none).
-| Rx AGC | Automatic gain of digital voice receive: DMR, P25, YSF, D-STAR, M17, NXDN (Off / Very soft / Soft / Medium / Loud / Max: how loud it levels the voice; Loud suits most, Max is at the edge of clipping); FM is not processed |
-| APRS denoise | On (default): on a channel that receives APRS, the FM sound (played through the radio's CPU there) has its background hiss and whine reduced; Off: played as received |
-| Bass / Treble | The received voice's low (below ~400 Hz) and high (above ~2 kHz) tones, -6 .. +6 dB in 2 dB steps, 0 = off (default), in every mode. On FM, while one is set, the sound goes through the radio's CPU (as on APRS channels: about 10 ms later, its hiss reduced with APRS denoise on) |
-| APRS sound | On (default): a channel that receives APRS plays as any FM channel (the packets heard); Off: its speaker stays silent, the packets are still decoded (Last heard, the banner), e.g. an APRS frequency on VFO B in dual watch. The Monitor key still opens it |
 
 <img src="manual/en/fm-tx-tones.png" alt="FM Tx tones">
 
@@ -1118,24 +1203,9 @@ See [12](#12-lock-quick-keys-key-settings).
 
 ### Language
 
-The menu key or ◀ ▶ on Options → Language switches the language: English (built in) and the languages written to
-the radio with the OpenDMR CPS's Languages page (from [opendmr-languages](https://github.com/va3bpf/opendmr-languages), see section 5 of the installation guide). The row is called Language in every language, so it can be found from one you cannot read. When a
+Options → Language lists the languages, the menu key takes the one selected: English (built in) and the languages written to
+the radio with the OpenDMR CPS's Languages page (from [opendmr-languages](https://github.com/va3bpf/opendmr-languages), see section 5 of the installation guide). The icon is called Language in every language, so it can be found from one you cannot read. When a
 language's font is not in the radio, its text shows as "??" and the menu gives its English name.
-
-### Calibration
-
-<img src="manual/en/calibration.png" alt="Calibration">
-
-Read only: the factory calibration table (oscillator tune, receive level, power values at each frequency).
-**This firmware never changes the factory calibration.**
-
-The first row says where the calibration comes from:
-- An address (e.g. 0x0C0000): the stock calibration sector. The firmware also keeps a copy of it in its own area.
-- **Copy**: the stock sector is gone (another firmware or tool wrote over it); the copy kept earlier is used.
-- **Default**: neither the stock sector nor a copy exists; a generic default table is used (two radios averaged, the
-  lower power of the two). Digital modes transmit and receive, but frequency and power are not this radio's own.
-
-Once the stock sector is back (a backup written back, for example), it is used again from the next start.
 
 ### Freq calibration
 
@@ -1143,7 +1213,7 @@ Corrects this radio's frequency to another station that you take as right (a rad
 calibrated reference). The correction is in ppm, so it holds on every band, receive and transmit alike; the factory
 calibration is not changed.
 
-1. Put the VFO or a channel on the other station's frequency, then open Options -> Freq calibration.
+1. Put the VFO or a channel on the other station's frequency, then open Options → Freq calibration.
 2. Ask the other station to transmit FM with the PTT held (no need to talk; a CTCSS or DCS tone is fine). The radio
    only listens here: it receives USB 1.5 kHz below and measures the carrier twice a second, up to +-1.2 kHz.
 3. Station: the frequency measured on. Offset: how far the other station is from ours, in Hz and ppm (the median of
@@ -1157,10 +1227,12 @@ with a weak one the readings spread. The correction is kept when the CPS writes 
 
 ### APRS options
 
-Main menu → **APRS** (after GPS): **Stations heard** (the APRS stations of Last heard only), **Send beacon now** (as
+Main menu → **APRS**: **Stations heard** (the APRS stations of Last heard only), **Send beacon now** (as
 SK1 + 3) and **APRS options**, these settings.
 
-<img src="manual/en/aprs-options.png" alt="APRS options"> <img src="manual/en/aprs-options-2.png" alt="APRS options 2">
+<img src="manual/en/aprs-menu.png" alt="APRS"> <img src="manual/en/aprs-options.png" alt="APRS options"> <img src="manual/en/aprs-options-2.png" alt="APRS options 2">
+
+The groups: Beacon, SmartBeaconing and Other (Station popup, QR map).
 
 - Mode: Off / Manual (SK1 + 3 sends one) / PTT (after each transmission) / Auto (on the interval, with decay) /
   Smart (SmartBeaconing);
@@ -1199,8 +1271,8 @@ SK1 + 3) and **APRS options**, these settings.
 - Station popup: how an APRS station heard is shown. Banner (default): a banner at the bottom for 10 s, any key closes it, **the menu key opens the station's page** (compass with distance and bearing, position, locator, comment). Full page: the station's page opens at once over the home screens and dual watch and closes after 10 s; a key pressed meanwhile keeps it open (dual watch stands still while the page is open; in a menu or while transmitting it is still the banner; an open station page shows the new station).
 - Repeat beacons: After 10 min (default): a station heard again within 10 minutes is only updated in Last heard; Every one: each beacon is shown (e.g. to follow someone's position in a search).
 - Station popup and Repeat beacons are kept in the radio, not in the CPS's settings.
-- Send via, the gateway and the QR map are kept in the radio, not in the CPS's settings. Sending over DMR is still experimental: a
-  gateway decoding the report hasn't been confirmed yet.
+- Send via, the gateway and the QR map are kept in the radio, not in the CPS's settings. Sent over DMR, BrandMeister
+  passes on the position, speed and height, but shows the course as 0 (the report has it; the reason isn't known).
 
 ---
 
@@ -1240,9 +1312,9 @@ new PIN, 4 - 6 digits, twice), **Change PIN** sets another one (for both).
 
 ### Quick keys (SK2 + digit)
 
-- On a menu row, or on a contact or zone in their lists, **SK2 + a digit** stores it on that digit (a confirmation
+- On a menu's icon or row, or on a contact or zone in their lists, **SK2 + a digit** stores it on that digit (a confirmation
   beep). The menu rows that can be stored: Zone, Contacts, RSSI, FM radio, Firmware info, Options, Last heard,
-  Radio info, Satellite, GPS, General / Radio / Display / Sound options, Calibration, APRS options, Channel details;
+  Radio info, Satellite, GPS, General / Radio / Display / Sound options, Calibration data, APRS options, Channel details;
   on another row it beeps an error.
 - On a main screen **SK2 + the digit** opens that menu / goes to that zone / uses that contact.
 
