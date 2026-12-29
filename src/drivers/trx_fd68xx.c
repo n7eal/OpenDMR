@@ -64,17 +64,27 @@
 #define BANDWIDTH_DIGITAL        0x4648
 #define BANDWIDTH_DIGITAL_NARROW 0x4048
 #define BANDWIDTH_SSB 0x3658 // 6.25 kHz mode, RF filter 3 kHz (BK4819_FILTER_BW_NARROWER of the UV-K5 firmware)
-#define BANDWIDTH_AM  0x0048 // AM: the narrowest RF filter (about 1.7 kHz), as the radio's own firmware has it
+// AM: the channel's bandwidth as FM, but the RF filter fixed (bits 11:9 as 14:12), 3.75 kHz or, in the 25 kHz mode,
+// about 6. The radio's own firmware has 0x0048, 1.7 kHz: a voice's 2.7 kHz came 6 dB down, 3.1 kHz 11, and a station 5
+// kHz off (the offset carriers of 25 kHz channels) not at all (#795, HackRF 2026-12-27). EN 300 676 asks for 300 Hz -
+// 3.4 kHz within +2 / -4 dB on a 25 kHz channel, 350 Hz - 2.5 kHz on an 8.33 kHz one
+#define BANDWIDTH_AM_12 0x4808
+#define BANDWIDTH_AM_25 0x3628
 
-// AM as the radio's own firmware receives the air band (RadioFoundry's hardware-dm32.md 8.7 read it): the AF output
-// AM, the narrowest filter, 0x4A 0x5450, and the gain of AGC index 3 (0x13) set from the signal (fd68xx_am_gain_step())
-// rather than the chip's AGC alone; nothing else of the FM set-up changed. The UV-K5 "AM fix" registers we had (0x2B
-// without the 300 Hz / 3 kHz filters and DC cancellation, 0x2F, 0x31, the AGC table and thresholds) are not written:
-// with them a strong FM broadcast station was heard on air band channels (#371), not with the radio's firmware
+// AM as the radio's own firmware receives the air band (RadioFoundry's hardware-dm32.md 8.7 read it): the AF output AM,
+// 0x4A 0x5450 and the gain of AGC index 3 (0x13) set from the signal (fd68xx_am_gain_step()) rather than the chip's AGC
+// alone, but the filter ours (BANDWIDTH_AM_12); nothing else of the FM set-up changed. The UV-K5 "AM fix" registers we
+// had (0x2B without the 300 Hz / 3 kHz filters and DC cancellation, 0x2F, 0x31, the AGC table and thresholds) are not
+// written: with them a strong FM broadcast station was heard on air band channels (#371), not with the radio's firmware
 #define REG_AGC_3     0x13
+#define REG_AGC       0x7E
+#define AGC_FIXED_3(agc) ((uint16_t)(((agc) & 0x0FFFu) | 0xB000u)) // bit 15 fixed, 14:12 the index: 3
 #define REG_AM_4A     0x4A
 #define AM_4A         0x5450
-#define AM_TARGET     142    // the RSSI register (0x67, 0.5 dB a count) the gain holds a signal at
+// The RSSI register (0x67, 0.5 dB a count) the gain holds a signal at, up to 6 dB under it. The AM audio clips from
+// about 135 on: 80 % modulation 2 - 5 % distortion below, 15 % at 137, 22 % at 141 (#795, HackRF 2026-12-27). The
+// radio's own firmware has 142
+#define AM_TARGET     130
 #define AM_HOLD_TICKS 12     // about 300 ms (25 ms ticks) after a cut or near the target before the gain goes up
 
 // The gains of index 3 for AM, least first, each stage only going down along it (the PGA first, then the mixer, the
@@ -90,9 +100,10 @@ static const struct {
 #define AM_GAINS ((int)(sizeof(am_gains) / sizeof(am_gains[0])))
 
 static bool am_on;
-static uint16_t am_bandwidth = BANDWIDTH_AM; // fd68xx_am_wide()
-static uint16_t bandwidth_set = BANDWIDTH_12; // the channel's, back when AM ends
+static bool am_data; // fd68xx_am_wide()
+static trx_bandwidth_t bandwidth_set = TRX_BANDWIDTH_12_5; // the channel's
 static uint16_t am_4a_before;
+static uint16_t am_agc_before;
 static struct {
     int8_t at;        // am_gains[at] in index 3
     uint16_t before;  // the last RSSI reading (0: none since the tune)
@@ -233,6 +244,23 @@ void fd68xx_afc_digital(void)
     trx_spi_write(REG_AFC, (uint16_t)((trx_spi_read(REG_AFC) & ~(AFC_RANGE | AFC_OFF)) | AFC_550));
 }
 
+static void bandwidth_write(void)
+{
+    static const uint16_t values[] = {
+        [TRX_BANDWIDTH_25] = BANDWIDTH_25,
+        [TRX_BANDWIDTH_12_5] = BANDWIDTH_12,
+        [TRX_BANDWIDTH_6_25] = BANDWIDTH_SSB,
+        [TRX_BANDWIDTH_DIGITAL] = BANDWIDTH_DIGITAL,
+        [TRX_BANDWIDTH_DIGITAL_NARROW] = BANDWIDTH_DIGITAL_NARROW,
+    };
+    uint16_t value = values[bandwidth_set];
+
+    if (am_on) {
+        value = am_data ? BANDWIDTH_SSB : ((bandwidth_set == TRX_BANDWIDTH_25) ? BANDWIDTH_AM_25 : BANDWIDTH_AM_12);
+    }
+    trx_spi_write(REG_BANDWIDTH, value);
+}
+
 void fd68xx_set_demod(trx_demod_t new_demod)
 {
     bool am = (new_demod == TRX_DEMOD_AM);
@@ -248,24 +276,30 @@ void fd68xx_set_demod(trx_demod_t new_demod)
     if (am && !am_on) {
         am_4a_before = trx_spi_read(REG_AM_4A);
         trx_spi_write(REG_AM_4A, AM_4A);
-        am_bandwidth = BANDWIDTH_AM;
-        trx_spi_write(REG_BANDWIDTH, BANDWIDTH_AM);
+        // The AGC held at index 3: tuned to a strong carrier already there, it stayed at another index, where the gain
+        // of 3 does nothing: the audio clipped, the S meter read +10 to +50 dBm (#795, HackRF 2026-12-27)
+        am_agc_before = trx_spi_read(REG_AGC);
+        trx_spi_write(REG_AGC, AGC_FIXED_3(am_agc_before));
     } else if (!am && am_on) { // the AGC's gains (REG_AGC_3) from the FM / DMR table
         trx_spi_write(REG_AM_4A, am_4a_before);
-        trx_spi_write(REG_BANDWIDTH, bandwidth_set);
+        trx_spi_write(REG_AGC, am_agc_before);
     }
-    am_on = am;
+    if (am || am_on) {
+        am_on = am;
+        am_data = false;
+        bandwidth_write();
+    }
     fd68xx_am_gain_reset();
 }
 
-// ACARS (#759): 1200 and 2400 Hz tones, which AM's narrowest filter bends: a bit's level depended on the bits beside it
-// by +-10 %, with this one by 2 % (measured 2026-12-26: 16.9 and 26 dB of a strong signal's bits over their spread, 11
-// and 12.4 dB of a weak one's)
+// ACARS (#759): 1200 and 2400 Hz tones, which the 1.7 kHz filter AM had then bent: a bit's level depended on the bits
+// beside it by +-10 %, with this one by 2 % (measured 2026-12-26: 16.9 and 26 dB of a strong signal's
+// bits over their spread, 11 and 12.4 dB of a weak one's)
 void fd68xx_am_wide(void)
 {
     if (am_on) {
-        am_bandwidth = BANDWIDTH_SSB;
-        trx_spi_write(REG_BANDWIDTH, am_bandwidth);
+        am_data = true;
+        bandwidth_write();
     }
 }
 
@@ -290,9 +324,9 @@ void fd68xx_am_gain_reset(void)
 
 // AM, a tick (25 ms): the RSSI reading averaged with the one before; 10 dB or more over the target, down at once to
 // about 8 dB over; 1 - 9 dB over, a step down; a cut, or a reading near the target, holds the gain AM_HOLD_TICKS;
-// more than 6 dB under it once the hold is over, a step up (the radio's own firmware's loop). Returns the dB taken off
-// (the S meter adds them back); 0 outside AM
-uint8_t fd68xx_am_gain_step(void)
+// more than 6 dB under it once the hold is over, a step up (the radio's own firmware's loop). Returns the dB under
+// FM's gain, itself fm_db under the highest (the S meter adds them back; negative: over it); 0 outside AM
+int8_t fd68xx_am_gain_step(int fm_db)
 {
     if (!am_on) {
         return 0;
@@ -322,21 +356,13 @@ uint8_t fd68xx_am_gain_step(void)
         am_gain.at = (int8_t)at;
         trx_spi_write(REG_AGC_3, am_gains[at].word);
     }
-    return am_gains[am_gain.at].db;
+    return (int8_t)(am_gains[am_gain.at].db - fm_db);
 }
 
 void fd68xx_set_bandwidth(trx_bandwidth_t bandwidth)
 {
-    static const uint16_t values[] = {
-        [TRX_BANDWIDTH_25] = BANDWIDTH_25,
-        [TRX_BANDWIDTH_12_5] = BANDWIDTH_12,
-        [TRX_BANDWIDTH_6_25] = BANDWIDTH_SSB,
-        [TRX_BANDWIDTH_DIGITAL] = BANDWIDTH_DIGITAL,
-        [TRX_BANDWIDTH_DIGITAL_NARROW] = BANDWIDTH_DIGITAL_NARROW,
-    };
-
-    bandwidth_set = values[bandwidth];
-    trx_spi_write(REG_BANDWIDTH, am_on ? am_bandwidth : bandwidth_set);
+    bandwidth_set = bandwidth;
+    bandwidth_write();
 }
 
 void fd68xx_idle(void)
@@ -478,16 +504,11 @@ void fd68xx_wide_baseband(bool on, uint16_t af_wide)
 // The RF gain set by the caller: the AGC fixed at index 3 (0x7E bit 15 fixed, 14:12 the index) and that index's
 // gains (0x13: bits 9:8 LNA short, 7:5 LNA, 4:3 mixer, 2:0 PGA, as the BK4819's 0x10 .. 0x14). The FM / DMR tables
 // write 0x7E and 0x13 back
-#define REG_AGC       0x7E
-#define REG_AGC_3     0x13
-#define AGC_FIX       0x8000
-#define AGC_FIX_INDEX 0x7000
-
 void fd68xx_rf_gain(uint16_t gains)
 {
     trx_spi_write(REG_AGC_3, gains);
     uint16_t agc = trx_spi_read(REG_AGC);
-    uint16_t fixed = (uint16_t)((agc & (uint16_t)~AGC_FIX_INDEX) | AGC_FIX | (3u << 12));
+    uint16_t fixed = AGC_FIXED_3(agc);
     if (fixed != agc) {
         trx_spi_write(REG_AGC, fixed);
     }
@@ -719,7 +740,7 @@ void fd68xx_set_rx_tone(uint16_t tone)
 
 void fd68xx_set_tx_tone(uint16_t tone)
 {
-    if (tone == CODEPLUG_CSS_NONE) { // as the stock firmware (0x300E0D6)
+    if ((tone == CODEPLUG_CSS_NONE) || tones_is_alarm(tone)) { // as the stock firmware (0x300E0D6)
         trx_spi_write(REG_CSS_MODE, 0x0000);
         trx_spi_write(REG_TONE, 0x0470);
         trx_spi_write(REG_TONE, 0x21CE);

@@ -47,7 +47,7 @@
 #include "trx.h"
 
 typedef enum {
-    TRX_BANDWIDTH_25,   // FM wide
+    TRX_BANDWIDTH_25,   // FM wide, AM wide
     TRX_BANDWIDTH_12_5, // FM narrow, AM
     TRX_BANDWIDTH_6_25, // SSB
     TRX_BANDWIDTH_DIGITAL,        // DMR, P25, M17, YSF
@@ -73,7 +73,7 @@ typedef struct {
     void (*set_demod)(trx_demod_t demod);
     void (*set_bandwidth)(trx_bandwidth_t bandwidth);
     void (*am_gain_reset)(void);
-    uint8_t (*am_gain_step)(void);
+    int8_t (*am_gain_step)(void);
     void (*am_wide)(void);
 
     /* Frequency, receive, transmit */

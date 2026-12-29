@@ -62,7 +62,7 @@ static trx_bandwidth_t bandwidth(bool wide)
     if (demod == TRX_DEMOD_SSB) {
         return TRX_BANDWIDTH_6_25;
     }
-    return (wide && (demod == TRX_DEMOD_FM)) ? TRX_BANDWIDTH_25 : TRX_BANDWIDTH_12_5;
+    return wide ? TRX_BANDWIDTH_25 : TRX_BANDWIDTH_12_5;
 }
 
 /* Power on */
@@ -169,7 +169,7 @@ void trx_am_wide(void)
     drv->am_wide();
 }
 
-uint8_t trx_am_gain_step(void)
+int8_t trx_am_gain_step(void)
 {
     return drv->am_gain_step();
 }
