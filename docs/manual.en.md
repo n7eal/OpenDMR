@@ -1264,7 +1264,8 @@ The groups: Beacon, SmartBeaconing and Other (Station popup, QR map).
 - SK1 + 1 switches APRS on / off at any time. Beacons are sent as AFSK (1200 baud) in FM.
 - A bubble in the middle of the screen, over any screen, shows the beacon: a manual one (SK1 + 3, the menu's Send
   now), the PTT mode's and the satellite screen's show "APRS Sending..." and then "APRS Sent", or "Channel busy, not
-  sent", "Not sent", "No fix"; Auto and Smart beacons show only "APRS Sent" (a busy channel is tried again and again,
+  sent", "Not sent", "No fix", or what is missing: "Mode is Off" (the Mode above), "Paused: SK1 + 1", "No config on
+  channel" (no APRS configuration on the channel); Auto and Smart beacons show only "APRS Sent" (a busy channel is tried again and again,
   not shown each time). The bubble closes after a few seconds or at any key (that press only closes it; the PTT
   still transmits).
 - The APRS configuration's "Beacon Tx frequency" (in the CPS) is the frequency the beacon is sent on, in every mode but

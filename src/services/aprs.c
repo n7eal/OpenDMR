@@ -1253,7 +1253,8 @@ static void check(void)
         memset(&g, 0, sizeof(g));
     }
 
-    bool gps_pvt = from_gps && g.fix && g.has_position && g.has_speed;
+    // The speed not asked for: a receiver may leave it empty standing still (speed_ckn 0 then)
+    bool gps_pvt = from_gps && g.fix && g.has_position;
     bool force = !from_gps || isnan(lat);
 
     if (!(gps_pvt || force)) {
@@ -1306,6 +1307,21 @@ static void check(void)
     if (aprs.trigger && ((aprs.s.mode == MODE_AUTO) || (aprs.s.mode == MODE_SMART)) && send_beacon(false)) {
         aprs.trigger = false;
     }
+}
+
+// Why a beacon asked for now did not go. The position last: check() looks for it only with the rest set
+static text_id_t not_sent_reason(void)
+{
+    if (aprs.s.mode == MODE_OFF) {
+        return TEXT_NOTICE_APRS_OFF;
+    }
+    if (!aprs.enabled) {
+        return TEXT_NOTICE_APRS_PAUSED;
+    }
+    if (!aprs.has_config) {
+        return TEXT_NOTICE_APRS_NO_CONFIG;
+    }
+    return position_valid() ? TEXT_NOTICE_NOT_SENT : TEXT_UI_NO_FIX;
 }
 
 void aprs_tick(void)
@@ -1377,7 +1393,7 @@ void aprs_tick(void)
         send_asked = waiting_path;
         if (!sent_now && !waiting_path) {
             sound_play(SOUND_ERROR);
-            notice(position_valid() ? TEXT_NOTICE_NOT_SENT : TEXT_UI_NO_FIX, UI_NOTICE_ERROR, NOTICE_RESULT_MS);
+            notice(not_sent_reason(), UI_NOTICE_ERROR, NOTICE_RESULT_MS);
         }
     }
     if (satellite_asked) {
