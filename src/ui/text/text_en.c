@@ -433,6 +433,7 @@ const char *const text_en[TEXT_COUNT] = {
     [TEXT_TONE_RISING] = "Rising",
     [TEXT_TONE_FALLING] = "Falling",
     [TEXT_TONE_MORSE_K] = "Morse K",
+    [TEXT_TONE_CUSTOM] = "Custom",
     [TEXT_TAIL] = "Tail elim",
     [TEXT_TAIL_PHASE] = "Phase 240°",
     [TEXT_TAIL_55HZ] = "55Hz",
@@ -761,4 +762,6 @@ const char *const text_en[TEXT_COUNT] = {
     [TEXT_CHANNEL_BECOMES] = "Becomes",
     [TEXT_CHANNEL_FROM] = "From",
     [TEXT_NAME_STAYS] = "The name stays",
+    [TEXT_SIGNAL_DBM] = "Signal in dBm",
+    [TEXT_SMS_NO_APRS] = "An APRS channel is needed",
 };
