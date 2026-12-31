@@ -64,6 +64,7 @@ All of these can be changed in Options → Key settings (see [12](#12-lock-quick
 | SK2 alone | Call back the talk group just heard | — |
 | SK1 alone | FM broadcast radio | Same |
 | SK1 + # | Lock the keypad; again while locked: unlock | Same |
+| SK1 + ▶ | Backlight on / off (Manual mode) | Same |
 | SK2 + back key | Dual watch on; again: off (see [8](#8-dual-watch)) | Same |
 | SK1 + ▲ / ▼ | Scan up / down | Same |
 | SK1 + 1 | APRS on / off | Same |
@@ -190,7 +191,7 @@ TG list ... (only those of use in the channel's mode), then:
 | Dist sort | Channels of the zone in order of distance from you (needs your location; not there in All Channels) |
 | Add zone › | Pick a zone, then append this channel to it (the zone itself, not All Channels) |
 | To VFO › | Copy this channel into the VFO in use, then go to the VFO |
-| Write ch › | Overwrite this channel with the VFO in use (asks first: the menu key yes, the back key no) |
+| From VFO › | Overwrite this channel with the VFO in use; its name stays. Asks first, with the channel as it is now and the VFO that replaces it (the menu key yes, the back key no). Not needed to save changes made here: they are saved when you leave |
 | Details › | All the settings of this channel (below) |
 
 **The value page**: the menu key on a tile. The value now in large type, the values before and after it listed under
@@ -425,14 +426,18 @@ the carrier tuned takes the card's place:
 - the call's time;
 - its timeslot (`TS 2`).
 
+The radio follows one call at a time, until it ends. Another call set up meanwhile takes its place only if it can be
+played (on the carrier tuned, not encrypted, let through by **DMR filt**) and the one followed cannot, or if the cell
+has given it the followed call's timeslot.
+
 A call already going is found by its speech alone. On the status bar:
 - `ENC`: the call is encrypted, or could be, and its speech is never decoded;
 - `MUTE`: the speech is not played (TETRA voice off, or the group left out by **DMR filt**).
 
-**Group filter**: the editing screen's **DMR filt** works on TETRA too: None every call, TG the channel's group only, TGL
-the groups of the channel's TG list. A private call belongs to no group: it is played with None only. A call left out is
-shown but not played, and neither the scan nor the dual watch stays for it. With a filter set, a call found by its
-speech alone, its group not known yet, is not played either.
+**Group filter**: the editing screen's **DMR filt** works on TETRA too: None every call, TG the group
+selected only, TGL that group and those of the channel's TG list (no group selected: every call). A private call belongs
+to no group: it is played with None only. A call left out is shown but not played, and neither the scan nor the dual
+watch stays for it. With a filter set, a call found by its speech alone, its group not known yet, is not played either.
 
 **Last heard** lists the talkers of the calls that are not encrypted, with `TETRA` (`TETRA DMO` in direct mode) and the
 group; the channel screen's recent callers show them too.
@@ -1157,7 +1162,8 @@ for good).
 The groups: Brightness, LEDs, Look (Theme, Style, Font size), Main screen, Calls and Time.
 
 Brightness (day), Nite bright, Min bright (the backlight when "off"); Mode (Auto / Squelch / Manual / Buttons),
-Timeout; Auto night; LEDs; Standby LED (the green LED flashes briefly every 4 s while nothing is
+Timeout; in Manual mode **SK1 + ▶** (Backlight on / off in Key settings) toggles the light from any screen, also while
+the keypad is locked; in the other modes any key lights it; Auto night; LEDs; Standby LED (the green LED flashes briefly every 4 s while nothing is
 heard; off by default); Timezone (an hour a step, a quarter with SK2 held); Time shown in UTC or local time;
 Caller's place (the city and state of a DMR caller on the receive screen; the country shows unless an ID database lacks the caller); DTMF receive
 (DTMF codes received on FM shown and kept in Last heard; off by default, see [Receiving](#5-receiving)); Recent callers
@@ -1351,7 +1357,8 @@ One row an action with its keys (the defaults: [1](#shortcuts-on-the-main-screen
 - The menu key on a row, then the new keys: SK1 / SK2 held with another key, a short or a long press, or SK1 or SK2
   alone (short only: held long alone it beeps an error and keeps the old keys). A long press acts at the Key long
   time, still held. The back key keeps the old keys.
-- The menu key, the back key and the PTT can't be used; ▲ ▼ and the digits only with a side key.
+- The menu key, the back key and the PTT can't be used; ▲ ▼ and the digits only with a side key; for Backlight on / off,
+  which works on every screen, any key but SK1 or SK2 only with a side key.
 - Keys that belonged to another action are taken from it (shown).
 - The last row puts the defaults back. Saved when the screen is left.
 
