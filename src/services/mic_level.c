@@ -82,7 +82,7 @@ static uint8_t onset;                // blocks of speech left that set the level
 
 static int32_t high_pass(int32_t x)
 {
-    int64_t sum = ((int64_t)HP_B0 * (x - (2 * hp_x1) + hp_x2)) << HP_FINE;
+    int64_t sum = ((int64_t)HP_B0 * (x - (2 * hp_x1) + hp_x2)) * (1 << HP_FINE);
     int32_t y = (int32_t)((sum - ((int64_t)HP_A1 * hp_y1) - ((int64_t)HP_A2 * hp_y2)) >> HP_SHIFT);
 
     hp_x2 = hp_x1;

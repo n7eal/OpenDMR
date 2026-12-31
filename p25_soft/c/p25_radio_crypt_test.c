@@ -98,7 +98,7 @@ bool afrx_transmitting(void) { return false; }
 void afrx_fifo_prepare(uint32_t scale) { (void)scale; }
 bool afrx_fifo_key(bool low) { (void)low; keyed = true; return true; }
 uint32_t afrx_fifo_finish(bool k) { (void)k; return 0; }
-bool sound_mic_take(int16_t x[80]) { memset(x, 0, 80 * sizeof(x[0])); return true; }
+bool sound_voice_take(int16_t x[80]) { memset(x, 0, 80 * sizeof(x[0])); return true; }
 uint32_t p25_phy_tx_room(void) { return 100000; }
 void p25_phy_tx_put(const uint8_t *d, int n)
 {
