@@ -88,6 +88,7 @@
 #include "aprs_station.h"
 #include "p25_lockouts.h"
 #include "p25_keys.h"
+#include "mic_gains.h"
 #include "fwdata.h"
 #include "sleep.h"
 
@@ -161,6 +162,7 @@ int main(void)
     codeplug_init();
     p25_lockouts_load();
     p25_keys_load();
+    mic_gains_load();
     dmr_ids_init();
     const ui_screen_t *lock = lock_screen_start();
     keymap_load();

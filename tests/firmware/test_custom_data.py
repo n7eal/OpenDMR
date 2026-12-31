@@ -12,6 +12,16 @@ CUSTOM_DATA = CProgram('custom_data',
                               # src/freertos/portable/CK803/portmacro.h:73, never called on the PC
                               '-Wno-asm-operand-widths'))
 
+MIC_GAINS = CProgram('mic_gains',
+                     sources=('tools/custom_data/test_mic_gains.c', 'tools/custom_data/flashsim.c',
+                              'src/services/mic_gains.c', 'src/services/custom_data.c', 'src/drivers/flash.c'),
+                     includes=('tools/custom_data', *('src/' + d for d in SRC)),
+                     flags=('-Wno-asm-operand-widths',))  # as above
+
+
+def test_mic_gains(check_c):
+    check_c(MIC_GAINS)
+
 
 def test_custom_data(check_c):
     check_c(CUSTOM_DATA)

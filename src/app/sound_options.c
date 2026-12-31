@@ -36,6 +36,7 @@
 #include "util.h"
 #include "vox.h"
 #include "settings.h"
+#include "mic_gains.h"
 #include "text.h"
 #include "options.h"
 #include "sound.h"
@@ -51,7 +52,6 @@
 #define BEEP_RX_TALKER       0x08
 #define BEEP_RX_TALKER_BEGIN 0x10 // talker beep at the beginning too, not only at the end
 #define BEEP_CHOICES         4
-#define DMR_MIC_GAIN_MAX     20 // DM-32: the codec's mic gain (modem_digital_mic_gain()); 16 gives the usual level
 #define FM_MIC_GAIN_MAX      31 // DM-32: the FD6818 mic sensitivity (trx_set_mic_gain()), 26 the stock default
 #define VOX_THRESHOLD_MIN    1 // the VOX levels (vox.h): 1 the most sensitive; 0 (off) is only the default
 #define VOX_THRESHOLD_MAX    VOX_LEVELS
@@ -177,13 +177,32 @@ static const ui_custom_t rx_beep_item = {
     .change = rx_beep_change,
 };
 
-// Taken at each transmission: DMR into the codec (HRC7000SetMicGainDMR()), FM into the FD6818
-static const ui_number_t mic_gain_dmr = {
-    .value = &settings.mic_gain_dmr,
-    .min = 0,
-    .max = DMR_MIC_GAIN_MAX,
-    .step = 1,
-    .unit = "dB",
+// Taken at each transmission: a digital mode's into the codec (radio_rf.c), FM into the FD6818
+#define DIGITAL_MIC_GAIN(name, variable)                                                                               \
+    static const ui_number_t name = {.value = &(variable), .min = 0, .max = MIC_GAIN_DIGITAL_MAX, .step = 1,           \
+                                     .unit = "dB", .changed = mic_gains_changed}
+
+DIGITAL_MIC_GAIN(mic_gain_dmr, settings.mic_gain_dmr);
+DIGITAL_MIC_GAIN(mic_gain_p25, mic_gains.p25);
+DIGITAL_MIC_GAIN(mic_gain_nxdn, mic_gains.nxdn);
+DIGITAL_MIC_GAIN(mic_gain_ysf, mic_gains.ysf);
+DIGITAL_MIC_GAIN(mic_gain_dstar, mic_gains.dstar);
+DIGITAL_MIC_GAIN(mic_gain_m17, mic_gains.m17);
+
+static const ui_item_t digital_mic_items[] = {
+    {TEXT_MIC_DMR, ICONS_COUNT, UI_ITEM_NUMBER, &mic_gain_dmr, NULL},
+    {TEXT_MIC_P25, ICONS_COUNT, UI_ITEM_NUMBER, &mic_gain_p25, NULL},
+    {TEXT_MIC_NXDN, ICONS_COUNT, UI_ITEM_NUMBER, &mic_gain_nxdn, NULL},
+    {TEXT_MIC_YSF, ICONS_COUNT, UI_ITEM_NUMBER, &mic_gain_ysf, NULL},
+    {TEXT_MIC_DSTAR, ICONS_COUNT, UI_ITEM_NUMBER, &mic_gain_dstar, NULL},
+    {TEXT_MIC_M17, ICONS_COUNT, UI_ITEM_NUMBER, &mic_gain_m17, NULL},
+};
+
+static const ui_list_t digital_mic = {
+    .title = TEXT_DMR_MIC_GAIN,
+    .items = digital_mic_items,
+    .count = sizeof(digital_mic_items) / sizeof(digital_mic_items[0]),
+    .leave = mic_gains_save,
 };
 
 static const ui_number_t mic_gain_fm = {
@@ -556,7 +575,7 @@ static const ui_item_t sound_options_items[] = {
     {TEXT_RX_BEEP, ICONS_COUNT, UI_ITEM_CUSTOM, &rx_beep_item, NULL},
     {TEXT_AUDIO_PROMPT, ICONS_COUNT, UI_ITEM_CUSTOM, &prompt, NULL},
     {TEXT_FM_TX_TONES, ICONS_COUNT, UI_ITEM_LIST, &tx_tones, NULL, TEXT_GROUP_TRANSMIT},
-    {TEXT_DMR_MIC_GAIN, ICONS_COUNT, UI_ITEM_NUMBER, &mic_gain_dmr, NULL},
+    {TEXT_DMR_MIC_GAIN, ICONS_COUNT, UI_ITEM_LIST, &digital_mic, NULL},
     {TEXT_FM_MIC_GAIN, ICONS_COUNT, UI_ITEM_NUMBER, &mic_gain_fm, NULL},
     {TEXT_VOX_THRESHOLD, ICONS_COUNT, UI_ITEM_CUSTOM, &vox_threshold, NULL},
     {TEXT_VOX_TAIL, ICONS_COUNT, UI_ITEM_CUSTOM, &vox_tail, NULL},

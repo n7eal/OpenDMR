@@ -41,6 +41,7 @@
 #include "systime.h"
 #include "p25_phy.h"
 #include "factory_cal.h"
+#include "mic_gains.h"
 #include "dmr.h"
 #include "hr_c7000.h"
 #include "radio_internal.h"
@@ -288,7 +289,8 @@ static void rf_task_main(void *arg)
             // radioSetTx(): the band of the Tx frequency, the modem's DMR calibration, the mic to the modem (vocoder)
             trx_set_frequency(rs.channel.tx_freq, false);
             trx_transmit_prepare();
-            dmr_modem_calibration();
+            dmr_modem_calibration(); // the DMR mic gain with it
+            modem_digital_mic_gain(mic_gain_of(rs.channel.mode));
             gpio_output(PIN_MIC_MUT, false);
         }
         if ((asked & RF_SETUP) && pa_later) {
