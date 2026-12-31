@@ -31,8 +31,8 @@
 
 #include <stdint.h>
 
-// The digital modes' microphone gains, each its own, 0 .. MIC_GAIN_DIGITAL_MAX dB. DMR's is settings.mic_gain_dmr (SSB
-// uses it too); the others in OpenDMR's custom data block "DT" 0x12 (0x44540012: a version byte, then mic_gains_t).
+// The digital modes' transmit levels, each its own, 0 .. MIC_GAIN_DIGITAL_MAX dB, MIC_LEVEL_NORMAL (16) the usual one
+// (mic_level.h). DMR's is settings.mic_gain_dmr (SSB's microphone gain too); the others in OpenDMR's custom data block "DT" 0x12 (0x44540012: a version byte, then mic_gains_t).
 // Until that block is written they are the DMR one as it was at the start, the gain of all the digital modes before.
 #define MIC_GAIN_DIGITAL_MAX 20
 

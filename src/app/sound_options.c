@@ -177,7 +177,7 @@ static const ui_custom_t rx_beep_item = {
     .change = rx_beep_change,
 };
 
-// Taken at each transmission: a digital mode's into the codec (radio_rf.c), FM into the FD6818
+// A digital mode's: after the automatic level (sound_voice_take()). FM: into the FD6818 at each transmission
 #define DIGITAL_MIC_GAIN(name, variable)                                                                               \
     static const ui_number_t name = {.value = &(variable), .min = 0, .max = MIC_GAIN_DIGITAL_MAX, .step = 1,           \
                                      .unit = "dB", .changed = mic_gains_changed}

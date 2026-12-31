@@ -47,6 +47,7 @@ void radio_start(void); // the radio task
 // The channel to receive and transmit on (copied); the same channel again changes nothing. NULL: none (muted)
 void radio_set_channel(const codeplug_channel_t *channel);
 bool radio_get_channel(codeplug_channel_t *channel); // the channel given; false: none
+uint8_t radio_channel_mode(void);                    // the mode of the channel tuned, a codeplug_mode_t
 void radio_retune(void); // the channel tuned again (a new frequency correction, freq_cal.h)
 // The auto sleep (app/sleep.c): the receiver off (no channel tuned, nothing transmitted), the channel given since kept;
 // awake again: tuned to it

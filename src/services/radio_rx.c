@@ -121,6 +121,11 @@ static volatile uint8_t signal_shown = 0;
 
 /* Channel facts */
 
+uint8_t radio_channel_mode(void)
+{
+    return rs.channel.mode;
+}
+
 // FM: transmits, has the noise squelch and the tones
 bool is_fm(void)
 {
