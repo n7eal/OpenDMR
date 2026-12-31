@@ -37,6 +37,7 @@
 #include "vox.h"
 #include "settings.h"
 #include "mic_gains.h"
+#include "voice_tone.h"
 #include "text.h"
 #include "options.h"
 #include "sound.h"
@@ -203,6 +204,20 @@ static const ui_list_t digital_mic = {
     .items = digital_mic_items,
     .count = sizeof(digital_mic_items) / sizeof(digital_mic_items[0]),
     .leave = mic_gains_save,
+};
+
+static const text_id_t dstar_tones[VOICE_TONES] = {
+    [VOICE_TONE_NORMAL] = TEXT_TONE_NORMAL,
+    [VOICE_TONE_LOW_CUT] = TEXT_TONE_LOW_CUT,
+    [VOICE_TONE_BRIGHT] = TEXT_TONE_BRIGHT,
+    [VOICE_TONE_TREBLE] = TEXT_TREBLE,
+};
+
+static const ui_choice_t dstar_tone = {
+    .value = &mic_dstar_tone,
+    .options = dstar_tones,
+    .count = VOICE_TONES,
+    .changed = mic_gains_changed,
 };
 
 static const ui_number_t mic_gain_fm = {
@@ -576,6 +591,7 @@ static const ui_item_t sound_options_items[] = {
     {TEXT_AUDIO_PROMPT, ICONS_COUNT, UI_ITEM_CUSTOM, &prompt, NULL},
     {TEXT_FM_TX_TONES, ICONS_COUNT, UI_ITEM_LIST, &tx_tones, NULL, TEXT_GROUP_TRANSMIT},
     {TEXT_DMR_MIC_GAIN, ICONS_COUNT, UI_ITEM_LIST, &digital_mic, NULL},
+    {TEXT_DSTAR_TX_TONE, ICONS_COUNT, UI_ITEM_CHOICE, &dstar_tone, NULL},
     {TEXT_FM_MIC_GAIN, ICONS_COUNT, UI_ITEM_NUMBER, &mic_gain_fm, NULL},
     {TEXT_VOX_THRESHOLD, ICONS_COUNT, UI_ITEM_CUSTOM, &vox_threshold, NULL},
     {TEXT_VOX_TAIL, ICONS_COUNT, UI_ITEM_CUSTOM, &vox_tail, NULL},
@@ -590,4 +606,5 @@ const ui_list_t sound_options = {
     .title = TEXT_SOUND_OPTIONS,
     .items = sound_options_items,
     .count = sizeof(sound_options_items) / sizeof(sound_options_items[0]),
+    .leave = mic_gains_save, // the D-STAR TX tone
 };

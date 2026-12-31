@@ -37,16 +37,19 @@
 #include "settings.h"
 #include "util.h"
 #include "mic_gains.h"
+#include "voice_tone.h"
 
 #define MIC_GAINS_VERSION 1
 
 typedef struct {
     uint8_t version;
     mic_gains_t gains;
-    uint8_t reserved[2]; // 0
+    uint8_t dstar_tone; // a voice_tone_t; 0, Normal, before it was used
+    uint8_t reserved;   // 0
 } stored_t;
 
 mic_gains_t mic_gains;
+uint8_t mic_dstar_tone;
 
 static bool read_stored(stored_t *s)
 {
@@ -65,6 +68,7 @@ void mic_gains_load(void)
 
     if (!read_stored(&s)) {
         memset(&mic_gains, settings.mic_gain_dmr, sizeof(mic_gains));
+        mic_dstar_tone = VOICE_TONE_NORMAL;
         return;
     }
     mic_gains.p25 = valid(s.gains.p25);
@@ -72,11 +76,12 @@ void mic_gains_load(void)
     mic_gains.ysf = valid(s.gains.ysf);
     mic_gains.dstar = valid(s.gains.dstar);
     mic_gains.m17 = valid(s.gains.m17);
+    mic_dstar_tone = (s.dstar_tone < VOICE_TONES) ? s.dstar_tone : (uint8_t)VOICE_TONE_NORMAL;
 }
 
 void mic_gains_save(void)
 {
-    stored_t now = {.version = MIC_GAINS_VERSION, .gains = mic_gains};
+    stored_t now = {.version = MIC_GAINS_VERSION, .gains = mic_gains, .dstar_tone = mic_dstar_tone};
     stored_t before;
 
     if (!read_stored(&before) || (memcmp(&before, &now, sizeof(now)) != 0)) {

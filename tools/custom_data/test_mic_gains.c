@@ -92,6 +92,17 @@ int main(void)
     restart();
     CHECK(all(16, 1, 2, 3, 0, 20));
 
+    mic_dstar_tone = 3; // the D-STAR TX tone, in the same block
+    mic_gains_save();
+    mic_dstar_tone = 0;
+    restart();
+    CHECK((mic_dstar_tone == 3) && all(16, 1, 2, 3, 0, 20));
+    mic_dstar_tone = 9; // damaged: Normal
+    mic_gains_save();
+    restart();
+    CHECK(mic_dstar_tone == 0);
+    mic_gains_save();
+
     unsigned pages = flashsim_pages;
 
     mic_gains_save(); // the same: no write

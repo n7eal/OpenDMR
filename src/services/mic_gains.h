@@ -44,6 +44,7 @@ typedef struct {
     uint8_t m17;
 } mic_gains_t;
 
+extern uint8_t mic_dstar_tone;      // D-STAR's voice_tone_t (voice_tone.h), in the same block after them
 extern mic_gains_t mic_gains; // changed by the Sound options, taken at each transmission
 
 void mic_gains_load(void);         // after settings_load() and the flash

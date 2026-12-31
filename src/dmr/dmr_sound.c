@@ -50,6 +50,7 @@
 #include "p25_radio.h"
 #include "radio.h"
 #include "tone_control.h"
+#include "voice_tone.h"
 
 #define WAV_BUFFER_AMBE_PREBUFFERING_COUNT 12 // 2 DMR frames, 6 buffers each
 // the buffers before the playback starts: DMR's above; P25 sets its own while it receives (p25_radio.c)
@@ -313,7 +314,12 @@ bool sound_voice_take(int16_t out[WAV_BUFFER_SIZE / 2])
     if (!sound_mic_take(out)) {
         return false;
     }
-    mic_level_block(out, mic_gain_of(radio_channel_mode())); // each mode its own setting
+    uint8_t mode = radio_channel_mode();
+
+    if (mode == CODEPLUG_MODE_DSTAR) {
+        voice_tone_block(out, WAV_BUFFER_SIZE / 2, mic_dstar_tone);
+    }
+    mic_level_block(out, mic_gain_of(mode)); // each mode its own setting
     return true;
 }
 
