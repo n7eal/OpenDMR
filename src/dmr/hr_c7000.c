@@ -341,7 +341,7 @@ void HRC7000FlushMusic(void)
 
 void HRC7000SetMicGainDMR(uint8_t gain)
 {
-	modem_digital_mic_gain(gain); // every digital mode's transmission (radio_rf.c RF_SETUP), #673
+	modem_digital_mic_gain(gain, false); // every digital mode's transmission (radio_rf.c RF_SETUP), #673
 }
 
 static inline bool hrc7000CrcIsValid(void)

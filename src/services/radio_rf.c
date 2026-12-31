@@ -290,7 +290,7 @@ static void rf_task_main(void *arg)
             trx_set_frequency(rs.channel.tx_freq, false);
             trx_transmit_prepare();
             dmr_modem_calibration(); // the DMR mic gain with it
-            modem_digital_mic_gain(mic_gain_of(rs.channel.mode));
+            modem_digital_mic_gain(mic_gain_of(rs.channel.mode), rs.channel.mode == CODEPLUG_MODE_DSTAR);
             gpio_output(PIN_MIC_MUT, false);
         }
         if ((asked & RF_SETUP) && pa_later) {

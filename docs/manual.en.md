@@ -1210,7 +1210,7 @@ each in the source (`src/graphics/themes/`).
 | Prompt | Silent (no key beeps, no prompt beeps) / Beep / No Keys (key beeps off, prompts still beep); no voice prompts yet |
 | **Transmit** | |
 | FM Tx tones | FM transmit tones (below) |
-| Digital mic | A list: the microphone gain of each digital mode, DMR (SSB too), P25, NXDN, YSF, D-STAR and M17, 0 to 20 dB each, 1 dB a step. DMR's default is 16; the others start at the gain all of them shared before, and stay as they are when another one is changed. Raise a mode's if you are told you sound too quiet on it, lower it if you distort. In the CPS: Radio settings, Sound |
+| Digital mic | A list: the microphone gain of each digital mode, DMR (SSB too), P25, NXDN, YSF, D-STAR and M17, 0 to 20 dB each, 1 dB a step. D-STAR is 8 dB louder than the others at the same number: 12 is a good start. DMR's default is 16; the others start at the gain all of them shared before, and stay as they are when another one is changed. Raise a mode's if you are told you sound too quiet on it, lower it if you distort. In the CPS: Radio settings, Sound |
 | FM mic | Microphone gain for FM |
 | VOX Thres. / VOX Tail | VOX: 0 = off, smaller is more sensitive; how long it keeps transmitting after you stop |
 | **Received audio** | |

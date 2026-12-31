@@ -73,6 +73,8 @@
 // in the ADC. On BrandMeister TG 91 (2026-12-22) five stations' speech averaged 7.6 dB under ours at the default 16
 #define DIGITAL_MIC_BOOST_STEPS 2
 #define DIGITAL_MIC_ADC_PLUS    2
+// D-STAR's 8 dB over the others at the same setting: its stations are louder than DMR's, and 20 was too quiet (#853)
+#define DSTAR_MIC_BOOST_STEPS   4
 #define CR_DAC_AGC CODEC(0x2B)
 #define CR_ADC_AGC CODEC(0x2F)
 #define DR_ADC_AGC CODEC(0x30)
@@ -227,9 +229,9 @@ void modem_mic_gain(uint8_t gain)
     GCR_ADCL = gain | 0x80;
 }
 
-void modem_digital_mic_gain(uint8_t gain)
+void modem_digital_mic_gain(uint8_t gain, bool dstar)
 {
-    GCR_MIC1 = DIGITAL_MIC_BOOST_STEPS;
+    GCR_MIC1 = dstar ? DSTAR_MIC_BOOST_STEPS : DIGITAL_MIC_BOOST_STEPS;
     GCR_ADCL = (uint8_t)((gain + DIGITAL_MIC_ADC_PLUS) | 0x80);
 }
 
