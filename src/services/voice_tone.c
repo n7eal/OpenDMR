@@ -27,51 +27,38 @@
  */
 
 /*
- * OpenDMR: the tone of the voice transmitted (voice_tone.h): one or two second-order filters on the mic.
+ * OpenDMR: the tone of the voice transmitted (voice_tone.h).
+ *
+ * The filters were on the mic first: with the bass off, the encoder took the ends of a deep voice's words, where little
+ * but the bass is left, for noise and they came out raspy (a voice of 55 - 130 Hz, 2026-12-31).
  */
 
 #include "voice_tone.h"
 
-#define SECTIONS   2
-#define COEF_SHIFT 14
-#define FINE       4 // the samples between and in the filters in 1 / 16
+#define POINTS 33 // every 125 Hz
 
-// RBJ filters (Butterworth, shelves S = 1) at 8 kHz: b0, b1, b2, a1, a2 in 1 / 16384 (a0 = 1); all 0: none
-static const int32_t TONES[VOICE_TONES][SECTIONS][5] = {
-    [VOICE_TONE_LOW_CUT] = {{13117, -26234, 13117, -25576, 10508}},                                 // high-pass 400 Hz
-    [VOICE_TONE_BRIGHT] = {{23888, -9122, 4717, 287, 2812}},                                  // +6 dB over 1.8 kHz
-    [VOICE_TONE_TREBLE] = {{13488, -26976, 13488, -26459, 11107},
-                           {30981, -22796, 8333, -2760, 2893}}, // high-pass 350 Hz, +9 dB over 1.5 kHz
+// Second-order filters (Butterworth, shelves S = 1): Normal the 250 Hz high-pass of mic_level.c over its 100 Hz one; the
+// others that and their own
+static const int16_t SHAPES[VOICE_TONES][POINTS] = {
+    [VOICE_TONE_NORMAL] = {
+        -10861, -7385, -1974, -510, -168, -68, -32, -16, -9, -5, -3, -2, -1, -1, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+        0, 0, 0, 0, 0, 0, 0, 0,
+    },
+    [VOICE_TONE_LOW_CUT] = { // a high-pass at 400 Hz with it
+        -20410, -20410, -8000, -2971, -1166, -506, -244, -128, -72, -42, -26, -16, -11, -7, -5, -3, -2, -1, -1, -1,
+        0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+    },
+    [VOICE_TONE_BRIGHT] = { // +6 dB over 1.8 kHz with it
+        -10861, -7385, -1973, -506, -155, -36, 37, 114, 219, 367, 567, 825, 1139, 1499, 1884, 2273, 2642, 2975,
+        3258, 3488, 3668, 3803, 3900, 3968, 4014, 4044, 4062, 4073, 4078, 4081, 4082, 4082, 4082,
+    },
+    [VOICE_TONE_TREBLE] = { // a high-pass at 350 Hz and +9 dB over 1.5 kHz with it
+        -20410, -19665, -6660, -2156, -732, -191, 133, 449, 832, 1302, 1850, 2447, 3055, 3638, 4167, 4626, 5006,
+        5310, 5545, 5721, 5850, 5943, 6007, 6051, 6081, 6099, 6111, 6117, 6121, 6122, 6123, 6123, 6123,
+    },
 };
 
-static int32_t state[SECTIONS][4]; // x1, x2, y1, y2: they go on from the last transmission, 10 ms of nothing heard
-
-void voice_tone_block(int16_t *x, int n, uint8_t tone)
+const int16_t *voice_tone_shape(uint8_t tone)
 {
-    if ((tone == VOICE_TONE_NORMAL) || (tone >= VOICE_TONES)) {
-        return;
-    }
-    for (int i = 0; i < n; i++) {
-        int32_t v = (int32_t)x[i] * (1 << FINE);
-
-        for (int s = 0; s < SECTIONS; s++) {
-            const int32_t *c = TONES[tone][s];
-            int32_t *z = state[s];
-
-            if (c[0] == 0) {
-                break;
-            }
-            int32_t y = (int32_t)((((int64_t)c[0] * v) + ((int64_t)c[1] * z[0]) + ((int64_t)c[2] * z[1]) -
-                                   ((int64_t)c[3] * z[2]) - ((int64_t)c[4] * z[3])) >>
-                                  COEF_SHIFT);
-
-            z[1] = z[0];
-            z[0] = v;
-            z[3] = z[2];
-            z[2] = y;
-            v = y;
-        }
-        v >>= FINE;
-        x[i] = (int16_t)((v > 32767) ? 32767 : ((v < -32768) ? -32768 : v));
-    }
+    return SHAPES[(tone < VOICE_TONES) ? tone : VOICE_TONE_NORMAL];
 }

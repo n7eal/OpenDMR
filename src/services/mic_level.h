@@ -30,14 +30,16 @@
 #ifndef DM32_MIC_LEVEL_H
 #define DM32_MIC_LEVEL_H
 
+#include <stdbool.h>
 #include <stdint.h>
 
 #define MIC_LEVEL_BLOCK  80 // samples: 10 ms at 8 kHz
 #define MIC_LEVEL_NORMAL 16 // the Digital TX level setting (settings.mic_gain_dmr) that gives the usual level
 
 // The next 10 ms of the mic brought to the usual level, `setting` - MIC_LEVEL_NORMAL dB over it. The gain goes on from
-// the last transmission
-void mic_level_block(int16_t x[MIC_LEVEL_BLOCK], uint8_t setting);
+// the last transmission. whole: the voice's bass stays, for an encoder that takes it off itself (D-STAR's, voice_tone.h);
+// the level is the same, measured without it
+void mic_level_block(int16_t x[MIC_LEVEL_BLOCK], uint8_t setting, bool whole);
 
 extern volatile uint16_t mic_level_gain; // the automatic gain in 1 / 256 (read over the cable)
 

@@ -31,16 +31,16 @@
 
 #include <stdint.h>
 
-// The tone of our voice in D-STAR (mic_gains.h mic_dstar_tone), before the automatic level (mic_level.h), which takes
-// what is under 250 Hz off in any case and brings the loudness back to the usual one
+// The tone of our voice in D-STAR (mic_gains.h mic_dstar_tone). The encoder gets the voice with its bass
+// (mic_level_block()), for the pitch, and shapes the spectrum it sends with this (vocoder/c/ambe/ambe.h shape)
 typedef enum {
-    VOICE_TONE_NORMAL,  // as it is
+    VOICE_TONE_NORMAL,  // what is under 250 Hz off, as in the other modes (mic_level.c)
     VOICE_TONE_LOW_CUT, // less bass
     VOICE_TONE_BRIGHT,  // more treble
     VOICE_TONE_TREBLE,  // less bass and still more treble
     VOICE_TONES,
 } voice_tone_t;
 
-void voice_tone_block(int16_t *x, int n, uint8_t tone); // 8 kHz samples, in place; a tone out of range: as it is
+const int16_t *voice_tone_shape(uint8_t tone); // log2 of the gain in Q12 at 0, 125 .. 4000 Hz; out of range: Normal's
 
 #endif

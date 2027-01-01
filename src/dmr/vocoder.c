@@ -35,6 +35,8 @@
 #include "task.h"
 #include "hw.h"
 #include "vocoder.h"
+#include "mic_gains.h"
+#include "voice_tone.h"
 #include "ambe.h"
 #include "imbe.h"
 #include "rx_capture.h"
@@ -229,6 +231,7 @@ bool vocoderEncodeFrameDstar(const int16_t *pcm, uint8_t *out9)
         ambe_enc_init_dstar(&encoder);
         encoder_ready = 1;
     }
+    encoder.shape = voice_tone_shape(mic_dstar_tone);
     return ambe_enc_frame(&encoder, pcm, out9) != 0;
 }
 

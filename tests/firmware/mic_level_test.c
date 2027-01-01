@@ -70,7 +70,7 @@ static double run(double voice_db, double noise_db, int seconds, uint8_t setting
             s = (s * v) + (z * noise_sample()) + 200; // the codec's DC
             x[i] = (int16_t)((s > 32767) ? 32767 : ((s < -32768) ? -32768 : s));
         }
-        mic_level_block(x, setting);
+        mic_level_block(x, setting, false);
         double sum = 0, sq = 0;
 
         for (int i = 0; i < MIC_LEVEL_BLOCK; i++) {
@@ -87,7 +87,7 @@ static double run(double voice_db, double noise_db, int seconds, uint8_t setting
 }
 
 // A tone of a second: the level of its second half
-static double hum(double hz, double db)
+static double hum(double hz, double db, bool whole)
 {
     double v = 32768 * pow(10, db / 20) * sqrt(2), squares = 0;
 
@@ -97,7 +97,7 @@ static double hum(double hz, double db)
         for (int i = 0; i < MIC_LEVEL_BLOCK; i++) {
             x[i] = (int16_t)(v * sin(2 * 3.14159265 * hz * ((b * MIC_LEVEL_BLOCK) + i) / 8000));
         }
-        mic_level_block(x, MIC_LEVEL_NORMAL);
+        mic_level_block(x, MIC_LEVEL_NORMAL, whole);
         for (int i = 0; (b >= 50) && (i < MIC_LEVEL_BLOCK); i++) {
             squares += (double)x[i] * x[i];
         }
@@ -116,7 +116,7 @@ static double word(double db)
         for (int i = 0; i < MIC_LEVEL_BLOCK; i++) {
             x[i] = (int16_t)((b < 30) ? (v * sin(2 * 3.14159265 * 400 * ((b * MIC_LEVEL_BLOCK) + i) / 8000)) : 0);
         }
-        mic_level_block(x, MIC_LEVEL_NORMAL);
+        mic_level_block(x, MIC_LEVEL_NORMAL, false);
         for (int i = 0; (b < 30) && (i < MIC_LEVEL_BLOCK); i++) {
             squares += (double)x[i] * x[i];
         }
@@ -156,7 +156,12 @@ int main(void)
         check(what, word(voice[i]), ((i % 3) == 0) ? -23 : -18, ((i % 3) == 0) ? -14 : -15);
     }
     check("silence (the DC under a moving gain)", run(-200, -200, 1, 16, &peak), -200, -70);
-    check("bass, 60 Hz at -20: 15 dB off at least", hum(60, -20), -80, -34); // 25 dB, and the gain of 10
+    check("bass, 60 Hz at -20: 15 dB off at least", hum(60, -20, false), -80, -34); // 25 dB, and the gain of 10
+    // D-STAR's: the bass stays but for the rumble, at the level found without it
+    double off = hum(100, -40, false), whole = hum(100, -40, true);
+    check("bass, 100 Hz, kept for D-STAR's pitch: more", whole - off, 11, 15);
+    check("  a voice over the bass: as in the other modes", hum(1000, -20, true) - hum(1000, -20, false), -0.3, 0.3);
+    check("  loud bass: no clipping", hum(150, -4, true), -40, -4);
     printf(failed ? "%d failed\n" : "all passed\n", failed);
     return failed != 0;
 }

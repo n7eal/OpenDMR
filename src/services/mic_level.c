@@ -46,10 +46,15 @@
 
 #include "mic_level.h"
 
-// The bass off: a Butterworth high-pass at 250 Hz, 1 / 16384 (b0, -2 b0, b0; a1, a2)
-#define HP_B0    14259
-#define HP_A1    (-28242)
-#define HP_A2    12412
+// Butterworth high-passes, 1 / 16384 (b0, -2 b0, b0; a1, a2)
+typedef struct {
+    int32_t b0, a1, a2;
+} hp_t;
+typedef struct {
+    int32_t x1, x2, y1, y2;
+} hp_state_t;
+static const hp_t BASS_OFF = {14259, -28242, 12412};  // at 250 Hz
+static const hp_t RUMBLE_OFF = {15499, -30950, 14662}; // at 100 Hz: a deep voice's pitch stays, which the encoder follows
 #define HP_SHIFT 14
 #define HP_FINE  4 // the output kept in 1 / 16
 
@@ -74,21 +79,21 @@
 volatile uint16_t mic_level_gain = GAIN_ONE;
 static uint32_t speech = TARGET;
 static uint32_t noise = NOISE_FIRST;
-static int32_t hp_x1, hp_x2, hp_y1, hp_y2;
+static hp_state_t bass_off, rumble_off;
 static int32_t gain_now = GAIN_ONE;  // at the last block's end, the setting in
 static int32_t gain_auto = GAIN_ONE; // ... without it
 static uint8_t quiet = PAUSE;        // blocks since the last speech, PAUSE at most
 static uint8_t onset;                // blocks of speech left that set the level
 
-static int32_t high_pass(int32_t x)
+static int32_t high_pass(const hp_t *f, hp_state_t *z, int32_t x)
 {
-    int64_t sum = ((int64_t)HP_B0 * (x - (2 * hp_x1) + hp_x2)) * (1 << HP_FINE);
-    int32_t y = (int32_t)((sum - ((int64_t)HP_A1 * hp_y1) - ((int64_t)HP_A2 * hp_y2)) >> HP_SHIFT);
+    int64_t sum = ((int64_t)f->b0 * (x - (2 * z->x1) + z->x2)) * (1 << HP_FINE);
+    int32_t y = (int32_t)((sum - ((int64_t)f->a1 * z->y1) - ((int64_t)f->a2 * z->y2)) >> HP_SHIFT);
 
-    hp_x2 = hp_x1;
-    hp_x1 = x;
-    hp_y2 = hp_y1;
-    hp_y1 = y;
+    z->x2 = z->x1;
+    z->x1 = x;
+    z->y2 = z->y1;
+    z->y1 = y;
     y >>= HP_FINE;
     return (y > 32767) ? 32767 : ((y < -32768) ? -32768 : y);
 }
@@ -141,16 +146,21 @@ static void follow(uint32_t power)
     onset -= (onset > 0);
 }
 
-void mic_level_block(int16_t x[MIC_LEVEL_BLOCK], uint8_t setting)
+void mic_level_block(int16_t x[MIC_LEVEL_BLOCK], uint8_t setting, bool whole)
 {
     int32_t peak = 0;
     uint64_t squares = 0;
 
     for (int i = 0; i < MIC_LEVEL_BLOCK; i++) {
-        int32_t s = high_pass(x[i]), m = (s < 0) ? -s : s;
+        int32_t in = x[i], s = high_pass(&BASS_OFF, &bass_off, in);
 
-        x[i] = (int16_t)s;
         squares += (uint32_t)(s * s);
+        if (whole) {
+            s = high_pass(&RUMBLE_OFF, &rumble_off, in);
+        }
+        x[i] = (int16_t)s;
+        int32_t m = (s < 0) ? -s : s;
+
         peak = (m > peak) ? m : peak;
     }
     follow((uint32_t)(squares / MIC_LEVEL_BLOCK));

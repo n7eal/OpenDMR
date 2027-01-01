@@ -1217,7 +1217,7 @@ each in the source (`src/graphics/themes/`).
 | **Transmit** | |
 | FM Tx tones | FM transmit tones (below) |
 | Digital TX level | A list: how loud you are sent in each digital mode, DMR, P25, NXDN, YSF, D-STAR and M17, 0 to 20: 16 (default) is the usual level, 1 dB a step. The radio evens your voice out by itself, near or far from the mic, by 10 dB more at most, and takes the bass under 250 Hz off; very quiet sounds and the pauses are not brought up. A mode without its own number yet has DMR's; from then on each stays as it is when another one is changed. SSB takes DMR's number as its microphone gain. In the CPS: Radio settings, Sound |
-| D-STAR TX tone | The tone of your voice on D-STAR: Normal, Low cut (less bass), Bright (more treble) or Treble (less bass, still more treble). The loudness stays the same; from the next transmission on |
+| D-STAR TX tone | The tone of your voice on D-STAR: Normal, Low cut (less bass), Bright (more treble) or Treble (less bass, still more treble). The loudness stays about the same; from the next transmission on |
 | FM mic | Microphone gain for FM, which has no automatic level |
 | VOX Thres. / VOX Tail | VOX: 0 = off, smaller is more sensitive; how long it keeps transmitting after you stop |
 | **Received audio** | |
