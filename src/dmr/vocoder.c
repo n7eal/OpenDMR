@@ -212,6 +212,7 @@ void vocoderEncodeFrame(const int16_t *pcm, uint8_t *out9)
         encoder_ready = 1;
         enc_logged = 0;
     }
+    encoder.shape = voice_tone_shape(VOICE_TONE_NORMAL); // the mic comes with its bass (sound_voice_take())
     uint32_t t0 = systime_get_us();
     if (!ambe_enc_frame(&encoder, pcm, out9)) {
         // The encoder's first frame (it looks a frame ahead) writes nothing: the callers send out9 as it is, which

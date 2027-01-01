@@ -315,8 +315,8 @@ bool sound_voice_take(int16_t out[WAV_BUFFER_SIZE / 2])
     }
     uint8_t mode = radio_channel_mode();
 
-    // each mode its own setting; D-STAR's and P25's encoders take the bass off themselves (voice_tone.h)
-    mic_level_block(out, mic_gain_of(mode), (mode == CODEPLUG_MODE_DSTAR) || (mode == CODEPLUG_MODE_P25));
+    // each mode its own setting; all the encoders but M17's (Codec 2) take the bass off themselves (voice_tone.h)
+    mic_level_block(out, mic_gain_of(mode), mode != CODEPLUG_MODE_M17);
     return true;
 }
 

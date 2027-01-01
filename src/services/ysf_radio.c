@@ -64,6 +64,7 @@
 #include "codeplug.h"
 #include "ysf_core.h"
 #include "imbe.h"
+#include "voice_tone.h"
 #include "ysf_gps.h"
 #include "ysf_radio.h"
 #include "position.h"
@@ -444,6 +445,7 @@ static void transmit(void)
     }
     if (vw) {
         imbe_enc_init(&vw_codec.enc);
+        vw_codec.enc.shape = voice_tone_shape(VOICE_TONE_NORMAL); // as the P25 radio's
     } else {
         vocoderReset();
     }

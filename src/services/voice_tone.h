@@ -31,11 +31,11 @@
 
 #include <stdint.h>
 
-// The tone of our voice in D-STAR (mic_gains.h mic_dstar_tone); P25's is always Normal. The encoder gets the voice with
-// its bass (mic_level_block()), for the pitch, and shapes the spectrum it sends with this (the encoders' `shape`:
-// vocoder/c/ambe/ambe.h, p25/c/imbe/imbe.h)
+// The tone of our voice in D-STAR (mic_gains.h mic_dstar_tone); the other modes' is always Normal. The encoder gets the
+// voice with its bass (mic_level_block()), for the pitch, and shapes the spectrum it sends with this (the encoders'
+// `shape`: vocoder/c/ambe/ambe.h, p25/c/imbe/imbe.h). M17's Codec 2 has no shape: mic_level.c takes its bass off
 typedef enum {
-    VOICE_TONE_NORMAL,  // what is under 250 Hz off, as in the other modes (mic_level.c)
+    VOICE_TONE_NORMAL,  // what is under 250 Hz off, as mic_level.c does for M17
     VOICE_TONE_LOW_CUT, // less bass
     VOICE_TONE_BRIGHT,  // more treble
     VOICE_TONE_TREBLE,  // less bass and still more treble
