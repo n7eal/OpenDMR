@@ -31,8 +31,9 @@
 
 #include <stdint.h>
 
-// The tone of our voice in D-STAR (mic_gains.h mic_dstar_tone). The encoder gets the voice with its bass
-// (mic_level_block()), for the pitch, and shapes the spectrum it sends with this (vocoder/c/ambe/ambe.h shape)
+// The tone of our voice in D-STAR (mic_gains.h mic_dstar_tone); P25's is always Normal. The encoder gets the voice with
+// its bass (mic_level_block()), for the pitch, and shapes the spectrum it sends with this (the encoders' `shape`:
+// vocoder/c/ambe/ambe.h, p25/c/imbe/imbe.h)
 typedef enum {
     VOICE_TONE_NORMAL,  // what is under 250 Hz off, as in the other modes (mic_level.c)
     VOICE_TONE_LOW_CUT, // less bass

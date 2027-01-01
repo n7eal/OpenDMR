@@ -57,6 +57,7 @@
 #include "radio_hooks.h"
 #include "imbe.h"
 #include "imbe_fx.h"
+#include "voice_tone.h"
 #include "p25_frame.h"
 #include "p25_trunking.h"
 #include "p25_phy.h"
@@ -793,6 +794,7 @@ static void transmit(void)
     ev(1, 0);
     afrx_fifo_prepare(MODEM_MOD_SCALE_ONE); // the mic on, the FIFO empty, P25's deviation (the modem's calibration)
     imbe_enc_init(&enc);
+    enc.shape = voice_tone_shape(VOICE_TONE_NORMAL); // the mic comes with its bass (sound_voice_take())
 
     p25_lc lc;
     memset(&lc, 0, sizeof(lc));

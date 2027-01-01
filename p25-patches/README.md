@@ -1,1 +1,0 @@
-Work in progress: for p25/c/imbe (`git -C p25 apply ../p25-patches/p25-full-voice.patch`), until this fork has its own p25-core. The firmware side (the whole voice to the encoder, its shape) is still to be done.

@@ -37,7 +37,7 @@
 #define MIC_LEVEL_NORMAL 16 // the Digital TX level setting (settings.mic_gain_dmr) that gives the usual level
 
 // The next 10 ms of the mic brought to the usual level, `setting` - MIC_LEVEL_NORMAL dB over it. The gain goes on from
-// the last transmission. whole: the voice's bass stays, for an encoder that takes it off itself (D-STAR's, voice_tone.h);
+// the last transmission. whole: the voice's bass stays, for an encoder that takes it off itself (D-STAR's, P25's: voice_tone.h);
 // the level is the same, measured without it
 void mic_level_block(int16_t x[MIC_LEVEL_BLOCK], uint8_t setting, bool whole);
 

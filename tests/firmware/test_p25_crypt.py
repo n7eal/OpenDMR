@@ -9,7 +9,7 @@ P25_CRYPT = CProgram('p25_crypt', sources=('p25_soft/c/p25_crypt_test.c', 'src/s
 P25_RADIO_CRYPT = CProgram(
     'p25_radio_crypt',
     sources=('p25_soft/c/p25_radio_crypt_test.c', 'src/services/p25_crypt.c', 'src/services/p25_keys.c',
-             'p25/c/p25/p25_frame.c', 'p25/c/p25/p25_fec.c', 'p25/c/p25/p25_tsbk.c', 'p25/c/p25/p25_trunking.c',
+             'src/services/voice_tone.c', 'p25/c/p25/p25_frame.c', 'p25/c/p25/p25_fec.c', 'p25/c/p25/p25_tsbk.c', 'p25/c/p25/p25_trunking.c',
              'p25/c/imbe/imbe_frame.c', 'p25/c/imbe/imbe_tables.c'),
     includes=('p25/c/p25', 'p25/c/imbe', 'vocoder/c/ambe', *('src/' + d for d in SRC)),
     flags=('-Wno-sign-compare',         # headers of the firmware
